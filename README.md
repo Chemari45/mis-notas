@@ -9,6 +9,9 @@ Sin servidor: se publica tal cual con GitHub Pages.
 3. **Settings → Pages** → Source: **Deploy from a branch** → rama `main`, carpeta `/ (root)` → **Save**.
 4. En un par de minutos estará en `https://TU_USUARIO.github.io/mis-notas/`.
 
+## Borrar
+Desliza una ficha hacia la derecha: va a la papelera y puedes **Deshacer**. Dentro de la papelera, deslizar la borra para siempre (pide confirmación).
+
 ## Fotos y notas de voz
 - En cada nota: **Foto**, **Audio** (elegir un archivo) y **Grabar**.
 - **Android (Chrome):** menú ⋮ → **Instalar aplicación**. Después, en WhatsApp, Telegram o la grabadora: **Compartir → Mis Notas**.
