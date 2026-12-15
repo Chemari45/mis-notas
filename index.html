@@ -102,6 +102,7 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px;ga
   <button class="side-btn" id="exportBtn">Exportar</button>
   <button class="side-btn" id="importBtn">Importar</button>
   <input type="file" id="file" accept=".json" hidden>
+  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 5</p>
  </aside>
  <section id="listCol">
   <header>
@@ -279,9 +280,10 @@ $('#undo').onclick=()=>{
 };
 function swipeToDelete(card,n){
   let start=null,dx=0,dragging=false,dragged=false;
-  const limit=()=>Math.min(130,card.offsetWidth*.35);
+  const limit=()=>Math.min(90,card.offsetWidth*.25);
   const reset=()=>{start=null;dragging=false;card.classList.remove('swiping','ready');card.style.translate=''};
   card.ondragstart=e=>e.preventDefault();
+  card.oncontextmenu=e=>e.preventDefault();
   card.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0) return;
     start={x:e.clientX,y:e.clientY};dx=0;dragged=false;
@@ -290,8 +292,8 @@ function swipeToDelete(card,n){
     if(!start) return;
     const x=e.clientX-start.x,y=e.clientY-start.y;
     if(!dragging){
-      if(Math.abs(y)>10&&Math.abs(y)>Math.abs(x)){start=null;return}
-      if(x<12||x<Math.abs(y)*1.5) return;
+      if(Math.abs(y)>16&&Math.abs(y)>Math.abs(x)){start=null;return}
+      if(x<10||x<Math.abs(y)) return;
       dragging=dragged=true;card.setPointerCapture(e.pointerId);card.classList.add('swiping');
     }
     dx=Math.max(0,x);

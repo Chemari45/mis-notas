@@ -1,5 +1,5 @@
 importScripts('db.js');
-const CACHE='misnotas-v2';
+const CACHE='misnotas-v5';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
@@ -19,7 +19,7 @@ self.addEventListener('fetch',e=>{
   }
   if(e.request.method!=='GET') return;
   // Primero la red (para recibir actualizaciones); sin conexión, la copia guardada
-  e.respondWith(fetch(e.request).then(r=>{
+  e.respondWith(fetch(e.request.url,{cache:'no-cache'}).then(r=>{
     if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}
     return r;
   }).catch(()=>caches.match(e.request,{ignoreSearch:true})));
