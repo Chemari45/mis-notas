@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis Notas</title>
+<style>
+:root{--bg:#fff;--side:#1f2a24;--sidefg:#e6ede8;--list:#f5f6f4;--fg:#1d211e;--mut:#6b736d;--line:#e0e3df;--acc:#1f8a4c;--sel:#e3f1e8}
+@media (prefers-color-scheme:dark){:root{--bg:#171a18;--side:#101311;--list:#1d211e;--fg:#e8ebe8;--mut:#949c96;--line:#2e332f;--acc:#3fbf74;--sel:#24352b}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100vh;height:100dvh;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+#app{display:grid;grid-template-columns:230px 320px 1fr;grid-template-rows:100%;height:100%}
+aside{background:var(--side);color:var(--sidefg);padding:14px;overflow:auto}
+aside h1{font-size:18px;margin-bottom:12px}
+aside h2{font-size:12px;text-transform:uppercase;opacity:.6;margin:18px 0 6px}
+.nav{display:flex;justify-content:space-between;width:100%;border:0;text-align:left;color:inherit}
+.nav.on{background:var(--acc);color:#fff}
+.side-btn{width:100%;margin-top:6px;border-color:#ffffff30;font-size:14px}
+.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+#listCol{background:var(--list);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.bar{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+input[type=search],.field{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#search{flex:1;width:auto;min-width:0}
+#list{overflow:auto;flex:1}
+.item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px}
+.item.on{background:var(--sel)}
+.item b,.item span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item span{font-size:13px;color:var(--mut)}
+.empty{padding:24px;color:var(--mut);text-align:center}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#editor{display:flex;flex-direction:column;flex:1;min-height:0}
+#title{border:0;background:none;font-size:24px;font-weight:700;padding:12px 16px 4px;width:100%;outline:0}
+#meta{display:flex;gap:8px;padding:4px 16px 10px;flex-wrap:wrap}
+#meta select,#meta input{width:auto;flex:1;min-width:130px}
+#body{flex:1;overflow:auto;padding:16px;outline:0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#body ul,#body ol{padding-left:24px}
+.back,.menu{display:none}
+[hidden]{display:none!important}
+@media (max-width:760px){
+ #app{grid-template-columns:100%}
+ aside,main{display:none}
+ #app[data-view=menu] aside{display:block}
+ #app[data-view=menu] #listCol,#app[data-view=note] #listCol{display:none}
+ #app[data-view=note] main{display:flex}
+ .back,.menu{display:inline-block}
+}
+</style>
+</head>
+<body>
+<div id="app" data-view="list">
+ <aside>
+  <h1>Mis Notas</h1>
+  <div id="views"></div>
+  <h2>Libretas</h2><div id="books"></div>
+  <button class="side-btn" id="addBook">+ Nueva libreta</button>
+  <h2>Etiquetas</h2><div id="tags"></div>
+  <h2>Copia de seguridad</h2>
+  <button class="side-btn" id="exportBtn">Exportar</button>
+  <button class="side-btn" id="importBtn">Importar</button>
+  <input type="file" id="file" accept=".json" hidden>
+ </aside>
+ <section id="listCol">
+  <div class="bar">
+   <button class="menu" id="menuBtn" aria-label="Menú">☰</button>
+   <input type="search" id="search" placeholder="Buscar en las notas">
+   <button class="primary" id="newBtn">+ Nota</button>
+   <div id="bookTools"><button id="renameBook">Renombrar libreta</button> <button id="delBook">Borrar libreta</button></div>
+   <button id="emptyTrash">Vaciar papelera</button>
+  </div>
+  <div id="list"></div>
+ </section>
+ <main>
+  <div class="bar">
+   <button class="back" id="backBtn">← Notas</button>
+   <span id="tools">
+    <button data-cmd="bold"><b>N</b></button>
+    <button data-cmd="italic"><i>C</i></button>
+    <button data-cmd="insertUnorderedList">• Lista</button>
+    <button id="check">☐ Tarea</button>
+   </span>
+   <button id="pin">☆</button>
+   <button id="trash">Borrar</button>
+   <button id="restore">Restaurar</button>
+  </div>
+  <div id="editor">
+   <input id="title" placeholder="Título">
+   <div id="meta">
+    <select id="book" class="field" aria-label="Libreta"></select>
+    <input id="tagInput" class="field" placeholder="Etiquetas, separadas por comas">
+   </div>
+   <div id="body" contenteditable="true"></div>
+  </div>
+  <p class="empty" id="none">Elige una nota o crea una nueva.</p>
+ </main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const KEY='misnotas-v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const plain=h=>{const d=new DOMParser().parseFromString(h.replace(/<(br|div|\/div|\/p|\/li)[^>]*>/g,' $&'),'text/html');return d.body.textContent};
+const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+
+// Solo se conservan etiquetas de formato, sin atributos (evita código malicioso al pegar o importar)
+function clean(html){
+  const ok=['B','STRONG','I','EM','U','UL','OL','LI','BR','DIV','P'];
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  doc.querySelectorAll('script,style,iframe,object,template,svg,math').forEach(e=>e.remove());
+  [...doc.body.querySelectorAll('*')].reverse().forEach(e=>{
+    if(!ok.includes(e.tagName)) e.replaceWith(...e.childNodes);
+    else [...e.attributes].forEach(a=>e.removeAttribute(a.name));
+  });
+  return doc.body.innerHTML;
+}
+
+const fresh=()=>({books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
+
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+data=data||fresh();
+let filter={type:'all'},current=null;
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(data))}
+  catch(e){if(!save.warned){save.warned=true;alert('Este navegador no permite guardar. Exporta una copia para no perder las notas.')}}
+}
+const note=()=>data.notes.find(n=>n.id===current);
+const view=v=>$('#app').dataset.view=v;
+
+function visible(){
+  const q=norm($('#search').value.trim());
+  return data.notes.filter(n=>{
+    if(filter.type==='trash'?!n.trash:n.trash) return false;
+    if(filter.type==='pin'&&!n.pin) return false;
+    if(filter.type==='book'&&n.book!==filter.id) return false;
+    if(filter.type==='tag'&&!n.tags.includes(filter.id)) return false;
+    return !q||norm(n.title+' '+plain(n.body)+' '+n.tags.join(' ')).includes(q);
+  }).sort((a,b)=>b.pin-a.pin||b.updated-a.updated);
+}
+
+function navButton(box,label,count,f){
+  const b=document.createElement('button');
+  b.className='nav'+(filter.type===f.type&&filter.id===f.id?' on':'');
+  b.innerHTML=`<span>${esc(label)}</span><small>${count}</small>`;
+  b.onclick=()=>{filter=f;current=null;view('list');render()};
+  box.append(b);
+}
+
+function renderNav(){
+  const live=data.notes.filter(n=>!n.trash);
+  ['#views','#books','#tags'].forEach(s=>$(s).innerHTML='');
+  navButton($('#views'),'Todas las notas',live.length,{type:'all'});
+  navButton($('#views'),'★ Destacadas',live.filter(n=>n.pin).length,{type:'pin'});
+  navButton($('#views'),'Papelera',data.notes.length-live.length,{type:'trash'});
+  data.books.forEach(b=>navButton($('#books'),b.name,live.filter(n=>n.book===b.id).length,{type:'book',id:b.id}));
+  [...new Set(live.flatMap(n=>n.tags))].sort().forEach(t=>navButton($('#tags'),'#'+t,live.filter(n=>n.tags.includes(t)).length,{type:'tag',id:t}));
+  $('#bookTools').hidden=!(filter.type==='book'&&filter.id!=='general');
+  $('#emptyTrash').hidden=!(filter.type==='trash'&&data.notes.some(n=>n.trash));
+}
+
+function renderList(){
+  const list=$('#list');list.innerHTML='';
+  visible().forEach(n=>{
+    const b=document.createElement('button');
+    b.className='item'+(n.id===current?' on':'');
+    b.innerHTML=`<b>${n.pin?'★ ':''}${esc(n.title||'Sin título')}</b><span>${esc(plain(n.body)||'Nota vacía')}</span><span>${new Date(n.updated).toLocaleDateString('es-ES')} ${n.tags.map(t=>'#'+esc(t)).join(' ')}</span>`;
+    b.onclick=()=>open(n.id);
+    list.append(b);
+  });
+  if(!list.children.length) list.innerHTML='<p class="empty">No hay notas aquí.</p>';
+}
+
+function renderEditor(){
+  const n=note();
+  $('#editor').hidden=!n;$('#none').hidden=!!n;
+  ['#tools','#pin','#trash','#restore'].forEach(s=>$(s).hidden=!n);
+  if(!n) return;
+  $('#title').value=n.title;
+  $('#body').innerHTML=n.body;
+  $('#tagInput').value=n.tags.join(', ');
+  $('#book').innerHTML=data.books.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+  $('#book').value=n.book;
+  state(n);
+}
+function state(n){
+  $('#pin').textContent=n.pin?'★':'☆';
+  $('#trash').textContent=n.trash?'Borrar del todo':'Borrar';
+  $('#restore').hidden=!n.trash;
+}
+function render(){renderNav();renderList();renderEditor()}
+function open(id){current=id;view('note');renderList();renderEditor()}
+// Guarda un cambio sin redibujar el editor, para no mover el cursor
+function change(fn){const n=note();if(!n)return;fn(n);n.updated=Date.now();save();renderNav();renderList();state(n)}
+
+$('#title').oninput=e=>change(n=>n.title=e.target.value);
+$('#body').oninput=e=>change(n=>n.body=e.target.innerHTML);
+$('#book').onchange=e=>change(n=>n.book=e.target.value);
+$('#tagInput').onchange=e=>change(n=>n.tags=[...new Set(e.target.value.split(',').map(t=>t.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))]);
+$('#body').onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};
+$('#body').ondrop=e=>e.preventDefault();
+$('#body').onclick=()=>{
+  const s=getSelection(),t=s.anchorNode;
+  if(!s.isCollapsed||!t||t.nodeType!==3||s.anchorOffset>1) return;
+  const c=t.textContent[0];
+  if(c==='☐'||c==='☑'){t.textContent=(c==='☐'?'☑':'☐')+t.textContent.slice(1);change(n=>n.body=$('#body').innerHTML)}
+};
+document.querySelectorAll('[data-cmd],#check').forEach(b=>{
+  b.onmousedown=e=>e.preventDefault();
+  b.onclick=()=>{
+    if(!$('#body').contains(getSelection().anchorNode)) $('#body').focus();
+    document.execCommand(b.dataset.cmd||'insertText',false,b.dataset.cmd?null:'☐ ');
+  };
+});
+
+$('#newBtn').onclick=()=>{
+  if(filter.type==='trash') filter={type:'all'};
+  const n={id:uid(),title:'',body:'',book:filter.type==='book'?filter.id:'general',tags:filter.type==='tag'?[filter.id]:[],pin:filter.type==='pin',trash:false,updated:Date.now()};
+  data.notes.push(n);$('#search').value='';save();renderNav();open(n.id);$('#title').focus();
+};
+$('#search').oninput=renderList;
+$('#menuBtn').onclick=()=>view('menu');
+$('#backBtn').onclick=()=>view('list');
+$('#pin').onclick=()=>change(n=>n.pin=!n.pin);
+$('#trash').onclick=()=>{
+  const n=note();
+  if(n.trash){if(!confirm('¿Borrar la nota para siempre?'))return;data.notes=data.notes.filter(x=>x!==n)}
+  else n.trash=true;
+  current=null;save();view('list');render();
+};
+$('#restore').onclick=()=>{note().trash=false;current=null;save();view('list');render()};
+$('#emptyTrash').onclick=()=>{if(confirm('¿Vaciar la papelera?')){data.notes=data.notes.filter(n=>!n.trash);current=null;save();render()}};
+$('#addBook').onclick=()=>{
+  const name=(prompt('Nombre de la libreta')||'').trim();if(!name)return;
+  const id=uid();data.books.push({id,name});filter={type:'book',id};current=null;save();view('list');render();
+};
+$('#renameBook').onclick=()=>{
+  const b=data.books.find(b=>b.id===filter.id),name=(prompt('Nuevo nombre',b.name)||'').trim();
+  if(name){b.name=name;save();render()}
+};
+$('#delBook').onclick=()=>{
+  if(!confirm('Sus notas pasarán a General. ¿Borrar la libreta?'))return;
+  data.notes.forEach(n=>{if(n.book===filter.id)n.book='general'});
+  data.books=data.books.filter(b=>b.id!==filter.id);filter={type:'all'};save();render();
+};
+$('#exportBtn').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download='mis-notas-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('#importBtn').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    const books=d.books.map(b=>({id:String(b.id),name:String(b.name)}));
+    if(!books.some(b=>b.id==='general')) books.unshift({id:'general',name:'General'});
+    const notes=d.notes.map(n=>({id:String(n.id),title:String(n.title||''),body:clean(String(n.body||'')),book:books.some(b=>b.id===n.book)?n.book:'general',tags:(n.tags||[]).map(String),pin:!!n.pin,trash:!!n.trash,updated:Number(n.updated)||Date.now()}));
+    if(!confirm(`Se sustituirán tus notas actuales por ${notes.length} notas. ¿Continuar?`))return;
+    data={books,notes};filter={type:'all'};current=null;save();view('list');render();
+  }catch(err){alert('El archivo no es una copia de seguridad válida.')}
+};
+render();
+</script>
+</body>
+</html>
