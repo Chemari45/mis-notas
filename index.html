@@ -4,57 +4,78 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mis Notas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Figtree:wght@400;600&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#1f2a24">
+<meta name="theme-color" content="#E9E6DF">
 <style>
-:root{--bg:#fff;--side:#1f2a24;--sidefg:#e6ede8;--list:#f5f6f4;--fg:#1d211e;--mut:#6b736d;--line:#e0e3df;--acc:#1f8a4c;--sel:#e3f1e8}
-@media (prefers-color-scheme:dark){:root{--bg:#171a18;--side:#101311;--list:#1d211e;--fg:#e8ebe8;--mut:#949c96;--line:#2e332f;--acc:#3fbf74;--sel:#24352b}}
+:root{color-scheme:light;--paper:#E9E6DF;--ink:#17181C;--blue:#2438E0;--yellow:#FFC53D;--coral:#FF8A70;--mint:#9BD8B4;--mut:#55575F;--red:#E4572E}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100vh;height:100dvh;overflow:hidden}
+body{font:16px/1.5 Figtree,system-ui,sans-serif;background:var(--paper);color:var(--ink);height:100vh;height:100dvh;overflow:hidden}
+h1,h2,.head,.item b{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:800}
 button,input,select{font:inherit;color:inherit}
-button{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
-#app{display:grid;grid-template-columns:230px 320px 1fr;grid-template-rows:100%;height:100%}
-aside{background:var(--side);color:var(--sidefg);padding:14px;overflow:auto}
-aside h1{font-size:18px;margin-bottom:12px}
-aside h2{font-size:12px;text-transform:uppercase;opacity:.6;margin:18px 0 6px}
-.nav{display:flex;justify-content:space-between;width:100%;border:0;text-align:left;color:inherit}
-.nav.on{background:var(--acc);color:#fff}
-.side-btn{width:100%;margin-top:6px;border-color:#ffffff30;font-size:14px}
-.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-#listCol{background:var(--list);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-.bar{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
-input[type=search],.field{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-#search{flex:1;width:auto;min-width:0}
-#list{overflow:auto;flex:1}
-.item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px}
-.item.on{background:var(--sel)}
-.item b,.item span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item span{font-size:13px;color:var(--mut)}
-.empty{padding:24px;color:var(--mut);text-align:center}
-main{display:flex;flex-direction:column;min-width:0;min-height:0}
-#editor{display:flex;flex-direction:column;flex:1;min-height:0}
-#title{border:0;background:none;font-size:24px;font-weight:700;padding:12px 16px 4px;width:100%;outline:0}
-#meta{display:flex;gap:8px;padding:4px 16px 10px;flex-wrap:wrap}
+button{background:#fff;border:2px solid var(--ink);border-radius:6px;min-height:42px;padding:6px 12px;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#app{display:grid;grid-template-columns:230px 380px 1fr;grid-template-rows:100%;height:100%}
+aside{background:var(--ink);color:#fff;padding:18px 14px;overflow:auto}
+aside h1{font-size:28px;margin-bottom:14px}
+aside h2{font-size:14px;color:var(--yellow);margin:20px 0 6px}
+.nav{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;text-align:left;color:inherit}
+.nav.on{background:var(--blue)}
+.side-btn{width:100%;margin-top:8px;background:none;border-color:#ffffff55;color:#fff}
+#listCol{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0}
+header{padding:20px 20px 12px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+header h1{font-size:44px;line-height:.92;letter-spacing:-1.5px}
+input[type=search],.field{width:100%;min-height:44px;background:#fff;border:2px solid var(--ink);border-radius:4px;padding:6px 12px}
+#tabs{display:flex;gap:4px;padding:0 20px;align-items:flex-end;overflow-x:auto;flex:none}
+#tabs button{flex:1 0 auto;min-width:76px;max-width:160px;height:44px;border:0;border-radius:12px 12px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabs button.on{height:54px}
+#area{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--blue)}
+#tools2{display:flex;gap:8px;padding:10px 18px 0;flex-wrap:wrap;align-items:center}
+#where{font:800 20px 'Bricolage Grotesque',system-ui,sans-serif;background:#fff;border-radius:4px;padding:2px 10px}
+#tools2 button{font-size:13px;min-height:36px}
+#list{overflow:auto;flex:1;padding:18px 18px 110px}
+.card{position:relative;background:#fff;border-radius:10px;padding:14px 16px 28px;margin-top:-14px;box-shadow:0 -3px 12px #0003;transform:rotate(-1.1deg)}
+.card:first-child{margin-top:0}
+.card:nth-child(3n+2){transform:rotate(.9deg)}
+.card:nth-child(3n){transform:rotate(-.5deg)}
+.card.on{outline:3px solid var(--ink)}
+.item{display:block;width:100%;text-align:left;border:0;background:none;padding:0;font-weight:400}
+.item b{display:block;font-size:21px;line-height:1.2;overflow-wrap:anywhere}
+.item i{display:block;border-top:2px solid var(--red);margin:6px 0}
+.item span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.item small{display:block;font-size:13px;margin-top:4px}
+.card img{display:block;width:100%;height:120px;object-fit:cover;border-radius:6px;margin-top:8px}
+.card .play{margin-top:10px;background:var(--ink);color:#fff;border-radius:24px;padding:6px 18px}
+.empty{padding:24px;text-align:center;font-weight:600}
+#list .empty{background:#fff;border-radius:10px}
+#newBtn{position:absolute;right:20px;bottom:22px;height:58px;padding:0 24px;border:3px solid var(--ink);border-radius:30px;background:var(--coral);font:800 18px 'Bricolage Grotesque',system-ui,sans-serif;box-shadow:4px 4px 0 var(--ink)}
+main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px;gap:12px;border-left:2px solid var(--ink)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#tools{display:flex;gap:6px;flex-wrap:wrap}
+#editor{display:flex;flex-direction:column;flex:1;min-height:0;background:#fff;border-radius:10px;box-shadow:0 3px 14px #0002;overflow:hidden}
+#title{border:0;background:none;font:800 28px 'Bricolage Grotesque',system-ui,sans-serif;padding:14px 16px 6px;width:100%}
+#meta{display:flex;gap:8px;padding:4px 16px 12px;flex-wrap:wrap;border-bottom:2px solid var(--red)}
 #meta select,#meta input{width:auto;flex:1;min-width:130px}
-#body{flex:1;overflow:auto;padding:16px;outline:0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#body{flex:1;min-height:90px;overflow:auto;padding:14px 16px;outline:0;overflow-wrap:anywhere;line-height:28px}
 #body ul,#body ol{padding-left:24px}
 .back,.menu{display:none}
 #files{overflow:auto;max-height:45%;padding:0 16px}
-.att{border-top:1px solid var(--line);padding:10px 0}
+.att{border-top:1px solid #0002;padding:10px 0}
 .att img{max-width:100%;max-height:260px;border-radius:8px;display:block}
 .att audio{width:100%;display:block}
-.att div{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--mut);margin-top:4px}
+.att div{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--mut);margin-top:6px}
 .att span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.att a{color:var(--acc)}
-.att button{font-size:13px;padding:2px 8px}
-#attBar{display:flex;gap:8px;padding:8px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
-#rec.on{background:#c0392b;border-color:#c0392b;color:#fff}
+.att a{color:var(--blue);font-weight:600}
+#attBar{display:flex;gap:8px;padding:10px 12px;background:var(--yellow);flex-wrap:wrap}
+#rec.on{background:#B3261E;color:#fff}
 [hidden]{display:none!important}
 @media (max-width:760px){
- #app{grid-template-columns:100%}
+ #app{grid-template-columns:minmax(0,1fr)}
  aside,main{display:none}
+ main{border:0;padding:10px}
  #app[data-view=menu] aside{display:block}
  #app[data-view=menu] #listCol,#app[data-view=note] #listCol{display:none}
  #app[data-view=note] main{display:flex}
@@ -76,18 +97,24 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
   <input type="file" id="file" accept=".json" hidden>
  </aside>
  <section id="listCol">
-  <div class="bar">
-   <button class="menu" id="menuBtn" aria-label="Menú">☰</button>
-   <input type="search" id="search" placeholder="Buscar en las notas">
-   <button class="primary" id="newBtn">+ Nota</button>
-   <div id="bookTools"><button id="renameBook">Renombrar libreta</button> <button id="delBook">Borrar libreta</button></div>
-   <button id="emptyTrash">Vaciar papelera</button>
+  <header>
+   <div class="top"><h1>Mi<br>fichero</h1><button class="menu" id="menuBtn" aria-label="Menú">☰</button></div>
+   <input type="search" id="search" placeholder="Buscar una ficha" aria-label="Buscar en las notas">
+  </header>
+  <nav id="tabs" aria-label="Libretas"></nav>
+  <div id="area">
+   <div id="tools2">
+    <span id="where"></span>
+    <span id="bookTools"><button id="renameBook">Renombrar libreta</button> <button id="delBook">Borrar libreta</button></span>
+    <button id="emptyTrash">Vaciar papelera</button>
+   </div>
+   <div id="list"></div>
   </div>
-  <div id="list"></div>
+  <button id="newBtn">+ Ficha</button>
  </section>
  <main>
   <div class="bar">
-   <button class="back" id="backBtn">← Notas</button>
+   <button class="back" id="backBtn">← Fichas</button>
    <span id="tools">
     <button data-cmd="bold"><b>N</b></button>
     <button data-cmd="italic"><i>C</i></button>
@@ -171,7 +198,25 @@ function navButton(box,label,count,f){
   box.append(b);
 }
 
+const PALETTE=['#FFC53D','#FF8A70','#9BD8B4','#C9B8FF'];
+function bookColor(id){const i=data.books.filter(b=>b.id!=='general').findIndex(b=>b.id===id);return i<0?'#FFFFFF':PALETTE[i%PALETTE.length]}
+function renderTabs(){
+  const box=$('#tabs');box.innerHTML='';
+  const add=(label,color,on,f)=>{
+    const b=document.createElement('button');
+    b.textContent=label;b.style.background=color;b.style.color=color==='#2438E0'?'#fff':'#17181C';
+    if(on){b.className='on';b.setAttribute('aria-current','true')}
+    b.onclick=()=>{filter=f;current=null;render()};
+    box.append(b);
+  };
+  add('Todo','#2438E0',filter.type==='all',{type:'all'});
+  data.books.forEach(b=>add(b.name,bookColor(b.id),filter.type==='book'&&filter.id===b.id,{type:'book',id:b.id}));
+  $('#area').style.background=filter.type==='book'?bookColor(filter.id):'#2438E0';
+  const where={pin:'★ Destacadas',trash:'Papelera',tag:'#'+filter.id}[filter.type]||'';
+  $('#where').textContent=where;$('#where').hidden=!where;
+}
 function renderNav(){
+  renderTabs();
   const live=data.notes.filter(n=>!n.trash);
   ['#views','#books','#tags'].forEach(s=>$(s).innerHTML='');
   navButton($('#views'),'Todas las notas',live.length,{type:'all'});
@@ -183,16 +228,54 @@ function renderNav(){
   $('#emptyTrash').hidden=!(filter.type==='trash'&&data.notes.some(n=>n.trash));
 }
 
+const thumbs=new Map(),player=new Audio();
+let playing=null;
+async function mediaUrl(m){
+  if(!thumbs.has(m.id)){
+    const blob=await idb('files','readonly',s=>s.get(m.id));
+    if(!blob) return '';
+    if(!thumbs.has(m.id)) thumbs.set(m.id,URL.createObjectURL(blob));
+  }
+  return thumbs.get(m.id);
+}
+const playLabel=id=>playing===id?'❚❚ Parar':'▶ Escuchar';
+function markPlaying(){document.querySelectorAll('.play').forEach(b=>b.textContent=playLabel(b.dataset.id))}
+player.onended=()=>{playing=null;markPlaying()};
+async function togglePlay(m){
+  if(playing===m.id){player.pause();playing=null}
+  else{
+    try{const url=await mediaUrl(m);if(!url)return;player.src=url;playing=m.id;await player.play()}
+    catch(e){playing=null;alert('No se puede reproducir este audio aquí. Abre la ficha y descárgalo.')}
+  }
+  markPlaying();
+}
 function renderList(){
   const list=$('#list');list.innerHTML='';
   visible().forEach(n=>{
+    const files=n.files||[],img=files.find(isImage),audio=files.find(isAudio);
+    const card=document.createElement('div');
+    card.className='card'+(n.id===current?' on':'');
+    card.style.background=bookColor(n.book);
     const b=document.createElement('button');
-    b.className='item'+(n.id===current?' on':'');
-    b.innerHTML=`<b>${n.pin?'★ ':''}${esc(n.title||'Sin título')}</b><span>${n.files&&n.files.length?'📎'+n.files.length+' ':''}${esc(plain(n.body)||(n.files&&n.files.length?'Adjuntos':'Nota vacía'))}</span><span>${new Date(n.updated).toLocaleDateString('es-ES')} ${n.tags.map(t=>'#'+esc(t)).join(' ')}</span>`;
+    b.className='item';
+    b.innerHTML=`<b>${n.pin?'★ ':''}${esc(n.title||'Sin título')}</b><i></i><span>${esc(plain(n.body)||(files.length?'Adjuntos: '+files.length:'Ficha vacía'))}</span><small>${new Date(n.updated).toLocaleDateString('es-ES')} ${n.tags.map(t=>'#'+esc(t)).join(' ')}</small>`;
     b.onclick=()=>open(n.id);
-    list.append(b);
+    card.append(b);
+    if(img){
+      const el=document.createElement('img');el.alt='';el.onclick=()=>open(n.id);
+      if(thumbs.has(img.id)) el.src=thumbs.get(img.id);
+      else mediaUrl(img).then(u=>{if(u)el.src=u;else el.remove()});
+      card.append(el);
+    }
+    if(audio){
+      const p=document.createElement('button');
+      p.className='play';p.dataset.id=audio.id;p.textContent=playLabel(audio.id);
+      p.onclick=()=>togglePlay(audio);
+      card.append(p);
+    }
+    list.append(card);
   });
-  if(!list.children.length) list.innerHTML='<p class="empty">No hay notas aquí.</p>';
+  if(!list.children.length) list.innerHTML='<p class="empty">No hay fichas aquí.</p>';
 }
 
 function renderEditor(){
