@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mis Notas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f2a24">
 <style>
 :root{--bg:#fff;--side:#1f2a24;--sidefg:#e6ede8;--list:#f5f6f4;--fg:#1d211e;--mut:#6b736d;--line:#e0e3df;--acc:#1f8a4c;--sel:#e3f1e8}
 @media (prefers-color-scheme:dark){:root{--bg:#171a18;--side:#101311;--list:#1d211e;--fg:#e8ebe8;--mut:#949c96;--line:#2e332f;--acc:#3fbf74;--sel:#24352b}}
@@ -37,6 +41,16 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 #body{flex:1;overflow:auto;padding:16px;outline:0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 #body ul,#body ol{padding-left:24px}
 .back,.menu{display:none}
+#files{overflow:auto;max-height:45%;padding:0 16px}
+.att{border-top:1px solid var(--line);padding:10px 0}
+.att img{max-width:100%;max-height:260px;border-radius:8px;display:block}
+.att audio{width:100%;display:block}
+.att div{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--mut);margin-top:4px}
+.att span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att a{color:var(--acc)}
+.att button{font-size:13px;padding:2px 8px}
+#attBar{display:flex;gap:8px;padding:8px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+#rec.on{background:#c0392b;border-color:#c0392b;color:#fff}
 [hidden]{display:none!important}
 @media (max-width:760px){
  #app{grid-template-columns:100%}
@@ -91,10 +105,19 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
     <input id="tagInput" class="field" placeholder="Etiquetas, separadas por comas">
    </div>
    <div id="body" contenteditable="true"></div>
+   <div id="files"></div>
+   <div id="attBar">
+    <button id="photoBtn">📷 Foto</button>
+    <button id="audioBtn">📎 Audio</button>
+    <button id="rec">🎤 Grabar</button>
+    <input type="file" id="photoInput" accept="image/*" multiple hidden>
+    <input type="file" id="audioInput" accept="audio/*,.opus,.ogg,.m4a,.amr" multiple hidden>
+   </div>
   </div>
   <p class="empty" id="none">Elige una nota o crea una nueva.</p>
  </main>
 </div>
+<script src="db.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const KEY='misnotas-v1';
@@ -165,7 +188,7 @@ function renderList(){
   visible().forEach(n=>{
     const b=document.createElement('button');
     b.className='item'+(n.id===current?' on':'');
-    b.innerHTML=`<b>${n.pin?'★ ':''}${esc(n.title||'Sin título')}</b><span>${esc(plain(n.body)||'Nota vacía')}</span><span>${new Date(n.updated).toLocaleDateString('es-ES')} ${n.tags.map(t=>'#'+esc(t)).join(' ')}</span>`;
+    b.innerHTML=`<b>${n.pin?'★ ':''}${esc(n.title||'Sin título')}</b><span>${n.files&&n.files.length?'📎'+n.files.length+' ':''}${esc(plain(n.body)||(n.files&&n.files.length?'Adjuntos':'Nota vacía'))}</span><span>${new Date(n.updated).toLocaleDateString('es-ES')} ${n.tags.map(t=>'#'+esc(t)).join(' ')}</span>`;
     b.onclick=()=>open(n.id);
     list.append(b);
   });
@@ -183,6 +206,7 @@ function renderEditor(){
   $('#book').innerHTML=data.books.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
   $('#book').value=n.book;
   state(n);
+  renderFiles();
 }
 function state(n){
   $('#pin').textContent=n.pin?'★':'☆';
@@ -225,12 +249,12 @@ $('#backBtn').onclick=()=>view('list');
 $('#pin').onclick=()=>change(n=>n.pin=!n.pin);
 $('#trash').onclick=()=>{
   const n=note();
-  if(n.trash){if(!confirm('¿Borrar la nota para siempre?'))return;data.notes=data.notes.filter(x=>x!==n)}
+  if(n.trash){if(!confirm('¿Borrar la nota para siempre?'))return;dropFiles([n]);data.notes=data.notes.filter(x=>x!==n)}
   else n.trash=true;
   current=null;save();view('list');render();
 };
 $('#restore').onclick=()=>{note().trash=false;current=null;save();view('list');render()};
-$('#emptyTrash').onclick=()=>{if(confirm('¿Vaciar la papelera?')){data.notes=data.notes.filter(n=>!n.trash);current=null;save();render()}};
+$('#emptyTrash').onclick=()=>{if(confirm('¿Vaciar la papelera?')){dropFiles(data.notes.filter(n=>n.trash));data.notes=data.notes.filter(n=>!n.trash);current=null;save();render()}};
 $('#addBook').onclick=()=>{
   const name=(prompt('Nombre de la libreta')||'').trim();if(!name)return;
   const id=uid();data.books.push({id,name});filter={type:'book',id};current=null;save();view('list');render();
@@ -244,11 +268,19 @@ $('#delBook').onclick=()=>{
   data.notes.forEach(n=>{if(n.book===filter.id)n.book='general'});
   data.books=data.books.filter(b=>b.id!==filter.id);filter={type:'all'};save();render();
 };
-$('#exportBtn').onclick=()=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-  a.download='mis-notas-'+new Date().toISOString().slice(0,10)+'.json';a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+const toDataURL=blob=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(blob)});
+$('#exportBtn').onclick=async()=>{
+  try{
+    const blobs={};
+    for(const m of data.notes.flatMap(n=>n.files||[])){
+      const blob=await idb('files','readonly',s=>s.get(m.id));
+      if(blob) blobs[m.id]=await toDataURL(blob);
+    }
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,blobs})],{type:'application/json'}));
+    a.download='mis-notas-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }catch(err){alert('No se ha podido crear la copia de seguridad.')}
 };
 $('#importBtn').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{
@@ -257,12 +289,117 @@ $('#file').onchange=async e=>{
     const d=JSON.parse(await f.text());
     const books=d.books.map(b=>({id:String(b.id),name:String(b.name)}));
     if(!books.some(b=>b.id==='general')) books.unshift({id:'general',name:'General'});
-    const notes=d.notes.map(n=>({id:String(n.id),title:String(n.title||''),body:clean(String(n.body||'')),book:books.some(b=>b.id===n.book)?n.book:'general',tags:(n.tags||[]).map(String),pin:!!n.pin,trash:!!n.trash,updated:Number(n.updated)||Date.now()}));
+    const notes=d.notes.map(n=>({id:String(n.id),title:String(n.title||''),body:clean(String(n.body||'')),book:books.some(b=>b.id===n.book)?n.book:'general',tags:(n.tags||[]).map(String),pin:!!n.pin,trash:!!n.trash,files:(n.files||[]).map(m=>({id:String(m.id),name:String(m.name),type:String(m.type)})),updated:Number(n.updated)||Date.now()}));
     if(!confirm(`Se sustituirán tus notas actuales por ${notes.length} notas. ¿Continuar?`))return;
+    const old=data.notes;
+    for(const m of notes.flatMap(n=>n.files)){
+      const url=d.blobs&&d.blobs[m.id];
+      if(typeof url==='string'&&url.startsWith('data:')){const blob=await (await fetch(url)).blob();await idb('files','readwrite',s=>s.put(blob,m.id))}
+    }
+    const keep=new Set(notes.flatMap(n=>n.files.map(m=>m.id)));
+    dropFiles(old,keep);
     data={books,notes};filter={type:'all'};current=null;save();view('list');render();
   }catch(err){alert('El archivo no es una copia de seguridad válida.')}
 };
+// ---- Fotos y audios ----
+const isImage=m=>/^image\/(?!svg)/.test(m.type);
+const isAudio=m=>/^audio\/|ogg/.test(m.type)||/\.(opus|ogg|m4a|mp3|aac|amr|wav)$/i.test(m.name);
+let urls=[],drawing=0;
+
+async function renderFiles(){
+  const turn=++drawing,n=note(),items=[];
+  for(const m of (n&&n.files)||[]) items.push([m,await idb('files','readonly',s=>s.get(m.id)).catch(()=>null)]);
+  if(turn!==drawing) return;
+  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+  $('#files').innerHTML='';
+  items.forEach(([m,blob])=>{
+    const el=document.createElement('div');el.className='att';
+    let url='';
+    if(blob){url=URL.createObjectURL(blob);urls.push(url)}
+    const media=!blob?'':isImage(m)?`<img src="${url}" alt="${esc(m.name)}">`:isAudio(m)?`<audio controls src="${url}"></audio>`:'';
+    el.innerHTML=`${media}<div><span>${esc(m.name)}${blob?'':' (archivo no disponible)'}</span>${blob?`<a href="${url}" download="${esc(m.name)}">Descargar</a>`:''}<button>Quitar</button></div>`;
+    el.querySelector('button').onclick=()=>{
+      if(!confirm('¿Quitar este archivo de la nota?'))return;
+      n.files=n.files.filter(x=>x.id!==m.id);n.updated=Date.now();save();
+      idb('files','readwrite',s=>s.delete(m.id));renderList();renderFiles();
+    };
+    $('#files').append(el);
+  });
+}
+
+function dropFiles(notes,keep=new Set()){
+  notes.flatMap(n=>n.files||[]).filter(m=>!keep.has(m.id)).forEach(m=>idb('files','readwrite',s=>s.delete(m.id)));
+}
+
+async function addFiles(id,files){
+  for(const f of files){
+    const m={id:uid(),name:f.name||'archivo',type:f.type||(/\.(opus|ogg)$/i.test(f.name)?'audio/ogg':'')};
+    await idb('files','readwrite',s=>s.put(f.slice(0,f.size,m.type),m.id));
+    const n=data.notes.find(x=>x.id===id);if(!n)return;
+    (n.files=n.files||[]).push(m);n.updated=Date.now();save();
+  }
+  if(navigator.storage&&navigator.storage.persist) navigator.storage.persist();
+  renderNav();renderList();if(current===id)renderFiles();
+}
+const noSpace=()=>alert('No se ha podido guardar el archivo. Puede que no quede espacio en el dispositivo.');
+
+[['#photoBtn','#photoInput'],['#audioBtn','#audioInput']].forEach(([btn,input])=>{
+  $(btn).onclick=()=>$(input).click();
+  $(input).onchange=e=>{const files=[...e.target.files];e.target.value='';addFiles(current,files).catch(noSpace)};
+});
+
+let recorder=null,starting=false;
+$('#rec').onclick=async()=>{
+  if(recorder){recorder.stop();return}
+  if(starting)return;
+  const id=current;let stream;starting=true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const chunks=[];
+    recorder=new MediaRecorder(stream);
+    recorder.ondataavailable=e=>chunks.push(e.data);
+    recorder.onstop=()=>{
+      const type=recorder.mimeType.split(';')[0]||'audio/webm';
+      recorder=null;stream.getTracks().forEach(t=>t.stop());
+      $('#rec').textContent='🎤 Grabar';$('#rec').classList.remove('on');
+      const ext=type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm';
+      const name='Nota de voz '+new Date().toLocaleString('es-ES').replace(/[\/:,]/g,'-')+'.'+ext;
+      addFiles(id,[new File(chunks,name,{type})]).catch(noSpace);
+    };
+    recorder.start();
+    $('#rec').textContent='⏹ Parar grabación';$('#rec').classList.add('on');
+  }catch(e){
+    recorder=null;if(stream)stream.getTracks().forEach(t=>t.stop());
+    alert('No se puede usar el micrófono. Revisa el permiso del navegador.');
+  }
+  starting=false;
+};
+
+// Recoge lo compartido desde otras apps y crea una nota con ello
+let reading=false;
+async function readInbox(){
+  if(reading)return;reading=true;
+  try{
+    const keys=await idb('inbox','readonly',s=>s.getAllKeys());
+    for(const key of keys){
+      const item=await idb('inbox','readonly',s=>s.get(key));
+      const title=item.title||'Compartido '+new Date().toLocaleDateString('es-ES');
+      const n={id:uid(),title,body:item.text?'<div>'+esc(item.text)+'</div>':'',book:'general',tags:['compartido'],pin:false,trash:false,files:[],updated:Date.now()};
+      data.notes.push(n);save();
+      await addFiles(n.id,item.files.filter(f=>f&&f.size));
+      await idb('inbox','readwrite',s=>s.delete(key));
+      filter={type:'all'};$('#search').value='';render();open(n.id);
+    }
+  }catch(e){noSpace()}
+  reading=false;
+}
+
+window.onstorage=e=>{if(e.key===KEY&&e.newValue){data=JSON.parse(e.newValue);renderNav();renderList()}};
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+if(location.search.includes('error=compartir')) alert('No se ha podido recibir lo compartido.');
 render();
+readInbox();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)readInbox()});
 </script>
 </body>
 </html>
