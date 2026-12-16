@@ -110,9 +110,12 @@ function renderEdit(box){
   ed.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='s'){e.preventDefault();flushSave();toast('Guardado')}
   });
-  box.append(h('div',{class:'edwrap'},
+  box.append(h('div',{class:'edwrap'+(it.tpl?' isficha':'')},
     crumbs.length?h('div',{class:'crumbs'},crumbs.join(' › ')):null,
-    title,ed));
+    title,
+    it.tpl&&TPL[it.tpl]?sheetView(it):null,
+    !it.tpl&&it.section==='ms'&&it.kind==='text'?linksRow(it):null,
+    ed));
 }
 
 function toolbar(){

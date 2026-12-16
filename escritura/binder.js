@@ -5,8 +5,8 @@ function selectItem(id,opts={}){
   flushSave();
   S.sel=id;Pref.set('sel_'+S.p.id,id);S.ai.selText='';
   const it=byId(id);
-  if(it&&it.kind==='text'&&S.view==='board')S.view='edit';
-  if(!wide()&&!opts.keepDrawer&&(it&&(it.kind==='text'||S.view==='edit')))S.ui.binder=false;
+  if(it&&it.kind==='text'&&(S.view==='board'||S.view==='plot'))S.view='edit';
+  if(!wide()&&it&&it.kind==='text')S.ui.binder=false;
   render();
 }
 
@@ -16,7 +16,7 @@ function binderRow(it,depth){
   const parts=[
     isF?h('button',{class:'tg',html:ico(open?'down':'right',16),'aria-label':open?'Plegar':'Desplegar',
       onclick:e=>{e.stopPropagation();it.open=!open;saveItem(it);renderBinder()}}):h('span',{class:'tg'}),
-    h('span',{class:'ri',html:ico(isF?'folder':'file',16)}),
+    h('span',{class:'ri',html:ico(tplIcon(it),16)}),
     h('span',{class:'rt'},it.title||'Sin título'),
     it.status?h('span',{class:'dot s'+STAT.indexOf(it.status),title:it.status}):null,
     isF&&!open&&kids(it.id,it.section).length?h('span',{class:'rn'},String(kids(it.id,it.section).length)):null,
@@ -87,15 +87,21 @@ function renderBinder(){
 
 /* ---------- altas ---------- */
 function addMenu(section,parent){
+  if(section==='fi')return sheet('Añadir a fichas y notas',[
+    {t:'Personaje',i:'user',fn:()=>createItem('text','fi',parent,null,null,'character')},
+    {t:'Lugar',i:'pin',fn:()=>createItem('text','fi',parent,null,null,'place')},
+    {t:'Objeto o símbolo',i:'gem',fn:()=>createItem('text','fi',parent,null,null,'object')},
+    {t:'Ficha libre',i:'file',fn:()=>createItem('text','fi',parent,null,null,'note')},
+    {t:'Carpeta',i:'folder',fn:()=>createItem('folder','fi',parent)}]);
   sheet('Añadir',[
     {t:'Nueva escena (texto)',i:'file',fn:()=>createItem('text',section,parent)},
     {t:'Nueva carpeta'+(section==='ms'?' (capítulo)':''),i:'folder',fn:()=>createItem('folder',section,parent)}]);
 }
-async function createItem(kind,section,parent,title,at){
+async function createItem(kind,section,parent,title,at,tpl){
   flushSave();
-  const base=kind==='folder'?(section==='ms'?'Capítulo ':'Carpeta '):(section==='ms'?'Escena ':'Ficha ');
-  const n=S.items.filter(i=>!i.trashed&&i.kind===kind&&i.section===section).length+1;
-  const it=newItemObj(kind,section,parent,title||base+n);
+  const base=kind==='folder'?(section==='ms'?'Capítulo ':'Carpeta '):(tpl?'Nuevo '+TPL[tpl].label.toLowerCase()+' ':(section==='ms'?'Escena ':'Ficha '));
+  const n=S.items.filter(i=>!i.trashed&&i.kind===kind&&i.section===section&&(!tpl||i.tpl===tpl)).length+1;
+  const it=newItemObj(kind,section,parent,title||(tpl?base.trim():base+n),tpl);
   if(at!=null){
     const sib=kids(parent,section);sib.splice(at,0,it);
     await DB.put('items',it);S.items.push(it);reindex();await renumber(sib);
@@ -110,6 +116,7 @@ async function createItem(kind,section,parent,title,at){
 function quickAdd(kind){
   const sel=S.sel&&byId(S.sel);
   let section='ms',parent=null,at=null;
+  if(sel&&sel.section==='fi'&&kind==='text'){return addMenu('fi',sel.kind==='folder'?sel.id:sel.parent)}
   if(sel){
     section=sel.section;
     if(sel.kind==='folder'&&kind!=='folder'){parent=sel.id}
@@ -174,7 +181,8 @@ async function duplicateItem(it){
   flushSave();
   const copies=[];
   const clone=(src,parent,title)=>{
-    const c={...src,id:uid(),parent,title:title||src.title,created:Date.now(),updated:Date.now()};
+    const c={...src,id:uid(),parent,title:title||src.title,created:Date.now(),updated:Date.now(),
+      fields:(src.fields||[]).map(f=>({...f,id:uid()})),links:[...(src.links||[])]};
     copies.push(c);
     return c;
   };

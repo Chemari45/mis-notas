@@ -1,5 +1,5 @@
-const CACHE='entrelineas-v1';
-const FILES=['./','index.html','app.css','core.js','binder.js','editor.js','views.js','export.js','ai.js','main.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const CACHE='entrelineas-v2';
+const FILES=['./','index.html','app.css','core.js','binder.js','editor.js','sheets.js','boards.js','views.js','export.js','ai.js','main.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));
 });

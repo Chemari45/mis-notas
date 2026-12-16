@@ -10,6 +10,7 @@ function ctxContainer(){
 
 function renderBoard(box){
   const c=ctxContainer();
+  if(c.section==='fi')return renderFichaBoard(box,c);
   const list=kids(c.id,c.section);
   const head=h('div',{class:'vh'},h('h2',{},'Tablero · '+c.title),
     h('button',{class:'btn sm',onclick:()=>createItem('text',c.section,c.id)},'+ Escena'),
@@ -55,7 +56,7 @@ function renderOutline(box){
     st.value=it.status||'';
     tb.append(h('tr',{},
       h('td',{style:`padding-left:${8+d*16}px`},h('button',{class:'lnk',onclick:()=>{S.sel=it.id;if(it.kind==='text')S.view='edit';render()}},
-        h('span',{html:ico(it.kind==='folder'?'folder':'file',14)}),' ',it.title||'Sin título')),
+        h('span',{html:ico(tplIcon(it),14)}),' ',it.title||'Sin título')),
       h('td',{},syn),h('td',{},st),h('td',{class:'num'},nf(it.words))));
   }
   tbl.append(tb);
@@ -66,6 +67,7 @@ function renderCenter(){
   const box=$('#center');box.innerHTML='';
   box.className='center v-'+S.view;
   if(S.view==='board')renderBoard(box);
+  else if(S.view==='plot')renderPlot(box);
   else if(S.view==='out')renderOutline(box);
   else renderEdit(box);
 }
@@ -146,7 +148,7 @@ function openSearch(){
     for(const it of S.items){
       if(it.trashed)continue;
       const text=it===byId(S.sel)&&$('#ed')?$('#ed').innerText:plainOf(it.html);
-      const fields=[['Título',it.title],['Texto',text],['Sinopsis',it.synopsis],['Notas',it.notes]];
+      const fields=[['Título',it.title],['Texto',text],['Sinopsis',it.synopsis],['Notas',it.notes],['Ficha',(it.fields||[]).map(f=>f.label+': '+f.value).join(' · ')]];
       for(const [lbl,val] of fields){
         const v=norm(val),i=v.indexOf(q);
         if(i<0)continue;

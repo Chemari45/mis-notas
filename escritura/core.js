@@ -6,6 +6,14 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const nf=n=>(n||0).toLocaleString('es-ES');
 const STAT=['','Borrador','Revisión','Final'];
+const TPL={
+  character:{label:'Personaje',plural:'Personajes',icon:'user',fields:['Rol en la historia','Edad','Aspecto físico','Personalidad','Qué quiere (motivación)','Miedo o herida','Conflicto principal','Pasado','Relaciones','Arco de transformación','Voz y manera de hablar']},
+  place:{label:'Lugar',plural:'Lugares',icon:'pin',fields:['Tipo de lugar','Descripción','Atmósfera y sentidos','Época o momento','Importancia en la historia','Detalles que se repiten']},
+  object:{label:'Objeto o símbolo',plural:'Objetos',icon:'gem',fields:['Descripción','Qué significa','Quién lo tiene','Dónde aparece']},
+  note:{label:'Ficha libre',plural:'Fichas',icon:'file',fields:['Resumen']}
+};
+const tplIcon=it=>it.kind==='folder'?'folder':(it.tpl&&TPL[it.tpl]?TPL[it.tpl].icon:'file');
+const mkFields=tpl=>(TPL[tpl]?TPL[tpl].fields:[]).map(l=>({id:uid(),label:l,value:''}));
 
 function h(tag,attrs,...kids){
   const e=document.createElement(tag);
@@ -48,6 +56,11 @@ const ICON={
   target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   gear:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  gem:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>',
+  left:'<polyline points="15 18 9 12 15 6"/>',
   expand:'<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>',
 };
 const ico=(n,s=20)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]||''}</svg>`;
@@ -133,9 +146,10 @@ function ensureDay(){
 function wordsToday(){ensureDay();return totalWords('ms')-S.p.day.base}
 const fmtDate=ts=>new Date(ts).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 
-function newItemObj(kind,section,parent,title){
+function newItemObj(kind,section,parent,title,tpl){
   const sib=kids(parent,section);
   return {id:uid(),project:S.p.id,parent,section,kind,title,html:'',synopsis:'',notes:'',status:'',
+    tpl:tpl||null,fields:tpl?mkFields(tpl):[],img:'',links:[],
     order:sib.length?sib[sib.length-1].order+1:0,words:0,created:Date.now(),updated:Date.now(),include:true,open:true,trashed:false};
 }
 function saveItem(it){it.updated=Date.now();return DB.put('items',it)}
@@ -205,3 +219,33 @@ function download(blob,name){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
 }
 function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}}
+
+/* ---------- fichas: utilidades ---------- */
+function appearsIn(id){return S.items.filter(i=>!i.trashed&&i.section==='ms'&&(i.links||[]).includes(id))}
+function linkedOf(it){return (it.links||[]).map(byId).filter(x=>x&&!x.trashed)}
+function subtitleOf(it){
+  const f=(it.fields||[]).find(x=>(x.value||'').trim());
+  return f?(f.value.trim().split('\n')[0].slice(0,90)):'';
+}
+function hue(s){let n=0;for(const ch of s||'?')n=(n*31+ch.charCodeAt(0))%360;return n}
+function avatar(it,size=40){
+  const d=h('span',{class:'av',style:`width:${size}px;height:${size}px;font-size:${Math.round(size*.42)}px`});
+  if(it.img){d.style.backgroundImage=`url(${it.img})`;d.classList.add('ph')}
+  else{d.textContent=(it.title||'?').trim().charAt(0).toUpperCase();d.style.background=`hsl(${hue(it.title)} 35% 45%)`}
+  return d;
+}
+function resizeImage(file,max=480){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      const k=Math.min(1,max/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      URL.revokeObjectURL(url);res(cv.toDataURL('image/jpeg',.82));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('imagen'))};
+    img.src=url;
+  });
+}
+const _later=new Map();
+function saveLater(it,ms=450){clearTimeout(_later.get(it.id));_later.set(it.id,setTimeout(()=>saveItem(it),ms))}
