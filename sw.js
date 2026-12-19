@@ -1,6 +1,6 @@
 importScripts('db.js');
-const CACHE='misnotas-v8';
-self.addEventListener('install',()=>self.skipWaiting());
+const CACHE='misnotas-v9';
+self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
   const url=new URL(e.request.url);
