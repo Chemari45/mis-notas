@@ -131,7 +131,7 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px;ga
   <button class="side-btn" id="importBtn">Importar</button>
   <input type="file" id="file" accept=".json" hidden>
   <div id="sync-box"></div>
-  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 7</p>
+  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 8</p>
  </aside>
  <section id="listCol">
   <header>
@@ -216,9 +216,19 @@ const defaultFolders=()=>[
  {id:'trabajo',name:'Trabajo',icon:'💼',color:FOLDER_COLORS[1]},
  {id:'documentacion',name:'Documentación',icon:'🗂️',color:FOLDER_COLORS[2]},
  {id:'colegio',name:'Colegio',icon:'🎒',color:FOLDER_COLORS[3]},
- {id:'papas',name:'Papás',icon:'👨‍👩‍👦',color:FOLDER_COLORS[4]}];
-function ensureFolders(){if(!Array.isArray(data.folders))data.folders=defaultFolders()}
-const fresh=()=>({folders:defaultFolders(),books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
+ {id:'papas',name:'Papás',icon:'👨‍👩‍👦',color:FOLDER_COLORS[4]},
+ {id:'mis-ideas',name:'Mis ideas',icon:'💡',color:FOLDER_COLORS[5]},
+ {id:'mis-frases',name:'Mis frases',icon:'💬',color:FOLDER_COLORS[0]},
+ {id:'mis-claves',name:'Mis claves',icon:'🔑',color:FOLDER_COLORS[1]}];
+function ensureFolders(){
+  if(!Array.isArray(data.folders)){data.folders=defaultFolders();data.foldersV2=true;return}
+  if(data.foldersV2)return;
+  const have=new Set(data.folders.map(f=>String(f.name||'').trim().toLowerCase()));
+  defaultFolders().slice(5).forEach(f=>{if(!have.has(f.name.toLowerCase()))data.folders.push(f)});
+  data.foldersV2=true;
+  try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+}
+const fresh=()=>({folders:defaultFolders(),foldersV2:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
 
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -556,7 +566,7 @@ $('#file').onchange=async e=>{
     }
     const keep=new Set(notes.flatMap(n=>n.files.map(m=>m.id)));
     dropFiles(old,keep);
-    data={books,notes,folders};section='notas';filter={type:'all'};current=null;save();view('list');render();
+    data={books,notes,folders,foldersV2:!!d.foldersV2};ensureFolders();section='notas';filter={type:'all'};current=null;save();view('list');render();
   }catch(err){alert('El archivo no es una copia de seguridad válida.')}
 };
 // ---- Fotos y audios ----
