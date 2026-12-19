@@ -184,10 +184,16 @@ main{border-left:1px solid #C9D9EE;background:#F5F9FE}
 /* Parking */
 #secParking{background:#fff;color:var(--ink)}
 #secParking.on{background:#E3F0FD;outline:3px solid #0B5ED7;outline-offset:2px}
-#parking{overflow-y:auto;flex:1;padding:18px 18px 110px}
-.park-now{font-weight:700;color:var(--mut);margin-bottom:12px}
-#parkBtn{width:100%;min-height:76px;border:0;border-radius:20px;background:linear-gradient(150deg,#0B5ED7,#2E9BE6);color:#fff;font:800 26px 'Bricolage Grotesque',system-ui,sans-serif;box-shadow:0 14px 28px -10px #0B5ED7AA}
+#parking{overflow-y:auto;flex:1;padding:14px 14px 110px}
+.park-cam-wrap{position:relative;border-radius:22px;overflow:hidden;background:#0E2440;height:min(64vh,560px);min-height:380px;box-shadow:0 16px 34px -16px #0B4A8A88}
+#parkVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.park-cam-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px 28px 150px;color:#DCE9F7;font-weight:700;font-size:17px;line-height:1.45}
+.park-now{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:3;margin:0;padding:8px 16px;border-radius:999px;background:rgba(8,20,38,.72);color:#fff;font-weight:800;font-size:15px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.park-hint{position:absolute;left:0;right:0;bottom:138px;z-index:3;margin:0;text-align:center;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.65);padding:0 16px}
+#parkBtn{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:4;width:112px;height:112px;border-radius:50%;border:6px solid #fff;background:radial-gradient(circle at 35% 30%,#3ED97E,#149A4C 70%);color:#fff;font:800 19px/1.15 'Bricolage Grotesque',system-ui,sans-serif;box-shadow:0 14px 30px -8px rgba(0,0,0,.55);cursor:pointer;padding:8px}
+#parkBtn:active{transform:translateX(-50%) scale(.96)}
 #parkBtn:disabled{opacity:.65}
+.park-saved img{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:12px;margin-top:10px}
 .park-msg{margin:14px 0;padding:14px 16px;background:#fff;border-radius:16px;box-shadow:0 8px 22px -12px #0B4A8A44;font-weight:600}
 .park-msg .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .park-card{background:#fff;border-radius:16px;padding:16px 18px;margin-top:14px;box-shadow:0 8px 22px -12px #0B4A8A55}
@@ -215,7 +221,7 @@ main{border-left:1px solid #C9D9EE;background:#F5F9FE}
   <button class="side-btn" id="importBtn">Importar</button>
   <input type="file" id="file" accept=".json" hidden>
   <div id="sync-box"></div>
-  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 11</p>
+  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 12</p>
  </aside>
  <section id="listCol">
   <header>
@@ -237,8 +243,13 @@ main{border-left:1px solid #C9D9EE;background:#F5F9FE}
    </div>
    <div id="folders" hidden></div>
    <div id="parking" hidden>
-    <p class="park-now" id="parkNow"></p>
-    <button id="parkBtn">🅿️ Aparcar aquí</button>
+    <div class="park-cam-wrap">
+     <video id="parkVideo" autoplay playsinline muted></video>
+     <div class="park-cam-fallback" id="parkCamFallback">📷 Abriendo la cámara…<br>Enfoca el coche y pulsa el botón verde.</div>
+     <p class="park-now" id="parkNow"></p>
+     <p class="park-hint">Enfoca el coche y pulsa: se guarda foto, ubicación, dirección y fecha a la vez.</p>
+     <button id="parkBtn">🅿️<br>Aparcar aquí</button>
+    </div>
     <div id="parkMsg"></div>
     <div id="parkList"></div>
     <input type="file" id="parkPhoto" accept="image/*" capture="environment" hidden>
@@ -447,7 +458,7 @@ function renderNav(){
   $('#list').hidden=folderHome||parkingHome;
   $('#newBtn').hidden=folderHome||parkingHome;
   if(folderHome)renderFolders();
-  if(parkingHome)renderParking();
+  if(parkingHome){renderParking();startParkCam()}else stopParkCam();
 }
 
 const thumbs=new Map(),player=new Audio();
@@ -763,22 +774,59 @@ async function readInbox(){
 window.onstorage=e=>{if(e.key===KEY&&e.newValue){data=JSON.parse(e.newValue);ensureFolders();if(!Array.isArray(data.parkings))data.parkings=[];renderNav();renderList()}};
 
 // ---- Parking: dónde está el coche ----
-let pendingPhotoId=null,parkBusy=false;
+// Al entrar se abre la cámara en la propia app; el botón verde central guarda
+// TODO a la vez en una sola ficha: foto de lo enfocado + GPS + dirección + fecha.
+let pendingPhotoId=null,parkBusy=false,parkStream=null,parkCamState='off';
 const parkWhen=ts=>new Date(ts).toLocaleString('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
-function parkNowText(){$('#parkNow').textContent='Hoy es '+parkWhen(Date.now())}
+function parkNowText(){$('#parkNow').textContent='📅 '+parkWhen(Date.now())}
 setInterval(()=>{if(section==='parking')parkNowText()},30000);
 function parkMsg(html){$('#parkMsg').innerHTML=html?'<div class="park-msg">'+html+'</div>':''}
-function offerPhoto(id){
-  pendingPhotoId=id;
-  parkMsg('Aparcamiento guardado. ¿Quieres hacer una foto del coche o del sitio para reconocerlo?<div class="row"><button id="parkPhotoBtn">📷 Hacer foto</button><button id="parkSkipPhoto">Saltar la foto</button></div>');
-  $('#parkPhotoBtn').onclick=()=>$('#parkPhoto').click();
-  $('#parkSkipPhoto').onclick=()=>{pendingPhotoId=null;parkMsg('')};
+function parkCamFallback(html){const f=$('#parkCamFallback');f.innerHTML=html;f.hidden=false}
+async function startParkCam(){
+  if(parkStream||parkCamState==='starting'||parkCamState==='denied')return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    parkCamState='denied';
+    parkCamFallback('📷 Este navegador no permite usar la cámara dentro de la aplicación.<br>El botón verde guardará la ubicación, la dirección y la fecha, sin foto.');
+    return;
+  }
+  parkCamState='starting';
+  try{
+    parkStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false});
+    if(section!=='parking'){stopParkCam();return}
+    const v=$('#parkVideo');v.srcObject=parkStream;
+    await v.play().catch(()=>{});
+    parkCamState='on';$('#parkCamFallback').hidden=true;
+  }catch(e){
+    parkStream=null;parkCamState='denied';
+    parkCamFallback('📷 Sin cámara: no has dado permiso o no está disponible.<br>El botón verde guardará la ubicación, la dirección y la fecha, sin foto. Si quieres la foto, activa el permiso de cámara para esta aplicación.');
+  }
+}
+function stopParkCam(){
+  if(parkStream){parkStream.getTracks().forEach(t=>t.stop());parkStream=null}
+  const v=$('#parkVideo');if(v)v.srcObject=null;
+  parkCamState='off';
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden')stopParkCam();
+  else if(section==='parking')startParkCam();
+});
+window.addEventListener('pagehide',stopParkCam);
+function captureParkPhoto(){
+  const v=$('#parkVideo');
+  if(!parkStream||!v||v.readyState<2||!v.videoWidth)return null;
+  try{
+    const scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));
+    const c=document.createElement('canvas');
+    c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);
+    c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',.82);
+  }catch(e){return null}
 }
 function renderParking(){
   parkNowText();
   const box=$('#parkList');box.innerHTML='';
   const items=[...(data.parkings||[])].sort((a,b)=>b.ts-a.ts);
-  if(!items.length){box.innerHTML='<p class="empty">Todavía no has guardado ningún aparcamiento. Cuando aparques, pulsa «Aparcar aquí».</p>';return}
+  if(!items.length){box.innerHTML='<p class="empty">Todavía no has guardado ningún aparcamiento. Enfoca el coche y pulsa el botón verde.</p>';return}
   items.forEach((x,i)=>{
     const d=document.createElement('div');
     d.className='park-card'+(i===0?' latest':'');
@@ -805,29 +853,37 @@ async function reverseAddress(lat,lng){
     return [street,place,city].filter(Boolean).join(', ')||j.display_name||'';
   }catch(e){return''}
 }
-function saveParking(x){data.parkings=data.parkings||[];data.parkings.push(x);save();renderNav();offerPhoto(x.id)}
-$('#parkBtn').onclick=()=>{
+function parkPosition(){
+  return new Promise((resolve,reject)=>{
+    if(!navigator.geolocation){reject({code:0});return}
+    navigator.geolocation.getCurrentPosition(
+      pos=>resolve({lat:pos.coords.latitude,lng:pos.coords.longitude}),
+      err=>reject(err),
+      {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  });
+}
+$('#parkBtn').onclick=async()=>{
   if(parkBusy)return;
-  if(!navigator.geolocation){
-    parkMsg('Este navegador no permite obtener la ubicación.<div class="row"><button id="parkNoGps">Guardar solo fecha y foto</button></div>');
-    $('#parkNoGps').onclick=()=>saveParking({id:uid(),ts:Date.now(),lat:null,lng:null,address:'',photo:null});
-    return;
-  }
-  parkBusy=true;const btn=$('#parkBtn');btn.disabled=true;btn.textContent='📍 Buscando tu ubicación…';parkMsg('');
-  navigator.geolocation.getCurrentPosition(async pos=>{
-    const lat=pos.coords.latitude,lng=pos.coords.longitude;
-    btn.textContent='📍 Buscando la dirección…';
-    const address=await reverseAddress(lat,lng);
-    parkBusy=false;btn.disabled=false;btn.textContent='🅿️ Aparcar aquí';
-    saveParking({id:uid(),ts:Date.now(),lat,lng,address,photo:null});
-  },err=>{
-    parkBusy=false;btn.disabled=false;btn.textContent='🅿️ Aparcar aquí';
-    const why=err.code===1?'Has denegado el permiso de ubicación. Si quieres guardarla, actívalo para esta aplicación en los ajustes del navegador.':'No se ha podido obtener tu ubicación GPS. Prueba al aire libre o con la ubicación del móvil activada.';
-    parkMsg(esc(why)+'<div class="row"><button id="parkRetry">Reintentar</button><button id="parkNoGps">Guardar solo fecha y foto</button></div>');
-    $('#parkRetry').onclick=()=>$('#parkBtn').click();
-    $('#parkNoGps').onclick=()=>saveParking({id:uid(),ts:Date.now(),lat:null,lng:null,address:'',photo:null});
-  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  parkBusy=true;
+  const btn=$('#parkBtn');btn.disabled=true;btn.innerHTML='⏳<br>Guardando…';parkMsg('');
+  const ts=Date.now();
+  const photo=captureParkPhoto();
+  let lat=null,lng=null,address='',gpsError=null;
+  try{
+    const pos=await parkPosition();lat=pos.lat;lng=pos.lng;
+    address=await reverseAddress(lat,lng);
+  }catch(err){gpsError=err}
+  const x={id:uid(),ts,lat,lng,address,photo};
+  data.parkings=data.parkings||[];data.parkings.push(x);save();renderNav();
+  parkBusy=false;btn.disabled=false;btn.innerHTML='🅿️<br>Aparcar aquí';
+  const where=address||(lat!=null?lat.toFixed(5)+', '+lng.toFixed(5):'Sin ubicación GPS');
+  let warn='';
+  if(!photo)warn+='<br>⚠️ Guardado sin foto: la cámara no estaba disponible. Activa el permiso de cámara si quieres la foto al momento.';
+  if(gpsError)warn+='<br>⚠️ Guardado sin ubicación GPS: '+(gpsError.code===1?'has denegado el permiso de ubicación; actívalo para esta aplicación si quieres guardarla.':'no se ha podido obtener tu ubicación; prueba al aire libre o con la ubicación del móvil activada.');
+  parkMsg('<div class="park-saved"><b>✅ Guardado</b> · '+esc(parkWhen(ts))+'<br><b>'+esc(where)+'</b>'+warn+(photo?'<img src="'+photo+'" alt="Foto del coche aparcado">':'')+'</div>');
+  $('#parkMsg').scrollIntoView({behavior:'smooth',block:'nearest'});
 };
+// Cambiar/añadir foto en una ficha ya guardada (secundario)
 $('#parkPhoto').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';
   const x=(data.parkings||[]).find(y=>y.id===pendingPhotoId);
@@ -840,7 +896,7 @@ $('#parkPhoto').onchange=async e=>{
     c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     x.photo=c.toDataURL('image/jpeg',.82);
     pendingPhotoId=null;save();renderNav();parkMsg('Foto guardada con el aparcamiento. ✅');
-  }catch(err){parkMsg('No se ha podido guardar la foto. El aparcamiento sigue guardado sin foto.')}
+  }catch(err){parkMsg('No se ha podido guardar la foto. El aparcamiento sigue guardado.')}
 };
 
 /* Botón verde/rojo de actualización */
