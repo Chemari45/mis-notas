@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#E9E6DF">
+<meta name="theme-color" content="#0B5ED7">
 <style>
 :root{color-scheme:light;--paper:#E9E6DF;--ink:#17181C;--blue:#2438E0;--yellow:#FFC53D;--coral:#FF8A70;--mint:#9BD8B4;--mut:#55575F;--red:#E4572E}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -122,6 +122,61 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px;ga
 header{padding-top:64px}
 main .bar{padding-right:170px}
 @media(max-width:760px){.update-btn{font-size:13px;padding:8px 11px}main{padding-top:64px}main .bar{padding-right:0}}
+
+/* Diseño 6 · Azul moderno: degradado cielo y nubes, tarjetas claras, acentos azules */
+:root{--paper:#EDF3FB;--ink:#0E2440;--blue:#0B6FE0;--mut:#5A6B80;--red:#E4572E}
+body{background:linear-gradient(180deg,#DCEBFA,#EDF3FB 320px)}
+button{border:1px solid #C9D9EE;border-radius:12px;box-shadow:0 2px 8px #0B4A8A14}
+:focus-visible{outline-color:var(--blue)}
+aside{background:linear-gradient(180deg,#073B7A,#0B5ED7)}
+aside h2,#sync-box h3{color:#BFE0FF}
+.nav{border:0;box-shadow:none;border-radius:10px}
+.nav.on{background:#FFFFFF2E}
+.side-btn{background:#FFFFFF14;border-color:#FFFFFF55;box-shadow:none}
+#listCol{background:transparent}
+header{color:#fff;border-radius:0 0 26px 26px;padding-left:20px;padding-right:20px;padding-bottom:20px;box-shadow:0 14px 30px -14px #0B4A8A88;
+ background:
+ radial-gradient(120px 46px at 88% 30%,#FFFFFFE6 55%,#FFFFFF00 72%),
+ radial-gradient(90px 38px at 74% 44%,#FFFFFFCC 55%,#FFFFFF00 72%),
+ radial-gradient(150px 54px at 102% 58%,#FFFFFFD9 55%,#FFFFFF00 72%),
+ radial-gradient(80px 32px at 12% 88%,#FFFFFF59 55%,#FFFFFF00 72%),
+ linear-gradient(160deg,#063A7D 0%,#0B5ED7 55%,#2E9BE6 100%)}
+header h1{font-size:40px;line-height:1;letter-spacing:-1px}
+.tagline{font-size:15px;font-weight:600;opacity:.92;margin-top:4px}
+header .menu{background:#FFFFFF26;border:1px solid #FFFFFF66;color:#fff;border-radius:12px;box-shadow:none}
+input[type=search]{border:0;border-radius:999px;min-height:50px;padding:8px 18px;box-shadow:0 8px 20px -8px #06294D66;color:var(--ink)}
+.field{border:1px solid #C9D9EE;border-radius:12px}
+#sections{padding:16px 20px 10px}
+#sections button{border:0;border-radius:18px;padding:14px 16px;box-shadow:0 10px 24px -12px #0B4A8A66}
+#secNotas{background:linear-gradient(150deg,#0B5ED7,#2E9BE6);color:#fff}
+#secCosas{background:#fff;color:var(--ink)}
+#sections button.on{outline:3px solid #0B5ED7;outline-offset:2px}
+#secNotas.on{background:linear-gradient(150deg,#084AAD,#0B7FE8);color:#fff}
+#secCosas.on{background:#E3F0FD;color:var(--ink)}
+#tabs{padding:6px 20px 10px;gap:8px}
+#tabs button{height:42px;border-radius:999px;background:#fff;color:var(--mut);box-shadow:0 4px 12px -6px #0B4A8A44}
+#tabs button.on{height:42px;background:var(--blue);color:#fff}
+#area{background:transparent}
+#where{background:#E3F0FD;color:#084AAD;border-radius:999px;padding:4px 14px}
+.folder{border:0;border-radius:18px;box-shadow:0 10px 24px -12px #0B4A8A55}
+.folder .ftools button{border:0;background:#FFFFFFCC;box-shadow:none}
+#addFolder{border:2px dashed #9CC3EE;background:#FFFFFFAA}
+.card{border-radius:16px;padding:16px 18px 18px;margin-top:12px;box-shadow:0 8px 22px -12px #0B4A8A55;transform:none}
+.card:nth-child(3n+2),.card:nth-child(3n){transform:none}
+.card.on{outline:3px solid var(--blue)}
+.item i{border-top-color:#BFD9F5}
+.item small{color:var(--mut)}
+.card img{border-radius:12px}
+.card .play{background:var(--blue);border:0;box-shadow:none}
+#list .empty{border-radius:16px;box-shadow:0 8px 22px -12px #0B4A8A44}
+#newBtn{border:0;color:#fff;background:linear-gradient(150deg,#0B5ED7,#2E9BE6);box-shadow:0 14px 28px -10px #0B5ED7AA}
+main{border-left:1px solid #C9D9EE;background:#F5F9FE}
+#editor{border-radius:18px;box-shadow:0 12px 30px -16px #0B4A8A55}
+#meta{border-bottom:1px solid #DCE9F7}
+#attBar{background:#E3F0FD}
+.att a{color:var(--blue)}
+#toast{background:#0E2440;border-radius:14px}
+#toast button{background:var(--blue);color:#fff}
 </style>
 </head>
 <body>
@@ -140,11 +195,11 @@ main .bar{padding-right:170px}
   <button class="side-btn" id="importBtn">Importar</button>
   <input type="file" id="file" accept=".json" hidden>
   <div id="sync-box"></div>
-  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 9</p>
+  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 10</p>
  </aside>
  <section id="listCol">
   <header>
-   <div class="top"><h1>Mi<br>fichero</h1><button class="menu" id="menuBtn" aria-label="Menú">☰</button></div>
+   <div class="top"><div><h1>Mi fichero</h1><p class="tagline">Tus notas, siempre contigo ☁️</p></div><button class="menu" id="menuBtn" aria-label="Menú">☰</button></div>
    <input type="search" id="search" placeholder="Buscar una ficha" aria-label="Buscar en las notas">
   </header>
   <nav id="sections" aria-label="Secciones">
