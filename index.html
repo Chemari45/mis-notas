@@ -79,6 +79,16 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px;ga
 #toast{position:absolute;left:16px;right:16px;bottom:96px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;box-shadow:0 4px 16px #0006}
 #toast button{background:var(--yellow);border:0;color:var(--ink)}
 [hidden]{display:none!important}
+#sync-box{margin-top:22px;font-size:14px}
+#sync-box h3{font-size:14px;color:var(--yellow);margin-bottom:6px}
+#sync-box p{margin:8px 0}
+#sync-box .hint{opacity:.85}
+#sync-box label{display:block;margin:10px 0}
+#sync-box input{width:100%;min-height:40px;margin-top:4px;border:2px solid #ffffff55;border-radius:6px;background:#fff;color:var(--ink);padding:6px 10px}
+.syncsteps{padding-left:20px;margin:8px 0}
+.syncsteps li{margin:6px 0}
+.sync-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.sync-row button{flex:1 1 45%}
 @media (max-width:760px){
  #app{grid-template-columns:minmax(0,1fr)}
  aside,main{display:none}
@@ -102,7 +112,8 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px;ga
   <button class="side-btn" id="exportBtn">Exportar</button>
   <button class="side-btn" id="importBtn">Importar</button>
   <input type="file" id="file" accept=".json" hidden>
-  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 5</p>
+  <div id="sync-box"></div>
+  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 6</p>
  </aside>
  <section id="listCol">
   <header>
@@ -181,8 +192,9 @@ try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 data=data||fresh();
 let filter={type:'all'},current=null;
 
+let applyingRemote=false;
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(data))}
+  try{localStorage.setItem(KEY,JSON.stringify(data));if(!applyingRemote&&window.SyncApp)SyncApp.changed()}
   catch(e){if(!save.warned){save.warned=true;alert('Este navegador no permite guardar. Exporta una copia para no perder las notas.')}}
 }
 const note=()=>data.notes.find(n=>n.id===current);
@@ -542,7 +554,39 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator
 if(location.search.includes('error=compartir')) alert('No se ha podido recibir lo compartido.');
 render();
 readInbox();
+window.SYNC_CFG={prefix:'misnotas_',file:'mis-notas.json',app:'Mis Notas',keys:[],
+ syncedLabel:'tus notas, libretas, etiquetas y adjuntos (fotos y audios)',
+ secretLabel:'ninguna clave (esta aplicación no usa IA)',
+ collect:async()=>{
+   const blobs={};
+   for(const m of data.notes.flatMap(n=>n.files||[])){
+     const blob=await idb('files','readonly',s=>s.get(m.id)).catch(()=>null);
+     if(blob)blobs[m.id]=await toDataURL(blob);
+   }
+   return{data,blobs};
+ },
+ apply:async(doc)=>{
+   if(!doc.data||!Array.isArray(doc.data.notes))return;
+   applyingRemote=true;
+   try{
+     const old=data.notes;
+     data=doc.data;
+     if(!data.books||!data.books.length)data.books=[{id:'general',name:'General'}];
+     for(const m of data.notes.flatMap(n=>n.files||[])){
+       const url=doc.blobs&&doc.blobs[m.id];
+       if(typeof url==='string'&&url.startsWith('data:')){
+         const blob=await (await fetch(url)).blob();
+         await idb('files','readwrite',s=>s.put(blob,m.id));
+       }
+     }
+     const keep=new Set(data.notes.flatMap(n=>(n.files||[]).map(m=>m.id)));
+     dropFiles(old,keep);
+     localStorage.setItem(KEY,JSON.stringify(data));
+     current=null;filter={type:'all'};render();
+   }finally{applyingRemote=false}
+ }};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)readInbox()});
 </script>
+<script src="sync.js"></script>
 </body>
 </html>
