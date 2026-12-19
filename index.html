@@ -31,12 +31,15 @@ header h1{font-size:44px;line-height:.92;letter-spacing:-1.5px}
 input[type=search],.field{width:100%;min-height:44px;background:#fff;border:2px solid var(--ink);border-radius:4px;padding:6px 12px}
 #sections{display:flex;gap:8px;padding:0 20px 12px}
 #sections button{border:3px solid var(--ink);border-radius:14px;padding:10px 14px;text-align:left;box-shadow:3px 3px 0 var(--ink)}
-#sections button b{display:block;font:800 22px 'Bricolage Grotesque',system-ui,sans-serif;line-height:1.05}
+#sections button{min-width:0}
+#sections button b{display:block;font:800 20px 'Bricolage Grotesque',system-ui,sans-serif;line-height:1.05;overflow-wrap:anywhere}
 #sections button small{font-size:13px;font-weight:600}
-#secNotas{flex:7;background:#fff}
-#secCosas{flex:3;background:var(--mint)}
+#secNotas{flex:50;background:#fff}
+#secCosas{flex:28;background:var(--mint)}
+#secParking{flex:22;background:#FFE9A8}
 #sections button.on{background:var(--blue);color:#fff}
 #secCosas.on{background:var(--red);color:#fff}
+#secParking.on{background:#0B5ED7;color:#fff}
 #folders{overflow-y:auto;flex:1;padding:18px 18px 110px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;align-content:start}
 .folder{position:relative;border:3px solid var(--ink);border-radius:14px;padding:16px 14px 12px;text-align:left;box-shadow:4px 4px 0 var(--ink);min-height:128px}
 .folder .ico{font-size:34px;display:block;line-height:1.1}
@@ -177,6 +180,23 @@ main{border-left:1px solid #C9D9EE;background:#F5F9FE}
 .att a{color:var(--blue)}
 #toast{background:#0E2440;border-radius:14px}
 #toast button{background:var(--blue);color:#fff}
+
+/* Parking */
+#secParking{background:#fff;color:var(--ink)}
+#secParking.on{background:#E3F0FD;outline:3px solid #0B5ED7;outline-offset:2px}
+#parking{overflow-y:auto;flex:1;padding:18px 18px 110px}
+.park-now{font-weight:700;color:var(--mut);margin-bottom:12px}
+#parkBtn{width:100%;min-height:76px;border:0;border-radius:20px;background:linear-gradient(150deg,#0B5ED7,#2E9BE6);color:#fff;font:800 26px 'Bricolage Grotesque',system-ui,sans-serif;box-shadow:0 14px 28px -10px #0B5ED7AA}
+#parkBtn:disabled{opacity:.65}
+.park-msg{margin:14px 0;padding:14px 16px;background:#fff;border-radius:16px;box-shadow:0 8px 22px -12px #0B4A8A44;font-weight:600}
+.park-msg .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.park-card{background:#fff;border-radius:16px;padding:16px 18px;margin-top:14px;box-shadow:0 8px 22px -12px #0B4A8A55}
+.park-card.latest{outline:3px solid var(--blue)}
+.park-card h3{font-size:20px}
+.park-card .when{color:var(--mut);font-weight:600;font-size:14px}
+.park-card img{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:12px;margin-top:10px}
+.park-card .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.park-card a.go{display:inline-flex;align-items:center;min-height:42px;padding:6px 16px;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;text-decoration:none}
 </style>
 </head>
 <body>
@@ -195,7 +215,7 @@ main{border-left:1px solid #C9D9EE;background:#F5F9FE}
   <button class="side-btn" id="importBtn">Importar</button>
   <input type="file" id="file" accept=".json" hidden>
   <div id="sync-box"></div>
-  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 10</p>
+  <p style="margin-top:20px;font-size:13px;opacity:.7">Versión 11</p>
  </aside>
  <section id="listCol">
   <header>
@@ -205,6 +225,7 @@ main{border-left:1px solid #C9D9EE;background:#F5F9FE}
   <nav id="sections" aria-label="Secciones">
    <button id="secNotas"><b>Mis notas</b><small id="secNotasCount"></small></button>
    <button id="secCosas"><b>Mis cosas</b><small id="secCosasCount"></small></button>
+   <button id="secParking"><b>🅿️ Parking</b><small id="secParkingCount"></small></button>
   </nav>
   <nav id="tabs" aria-label="Libretas"></nav>
   <div id="area">
@@ -215,6 +236,13 @@ main{border-left:1px solid #C9D9EE;background:#F5F9FE}
     <button id="emptyTrash">Vaciar papelera</button>
    </div>
    <div id="folders" hidden></div>
+   <div id="parking" hidden>
+    <p class="park-now" id="parkNow"></p>
+    <button id="parkBtn">🅿️ Aparcar aquí</button>
+    <div id="parkMsg"></div>
+    <div id="parkList"></div>
+    <input type="file" id="parkPhoto" accept="image/*" capture="environment" hidden>
+   </div>
    <div id="list"></div>
   </div>
   <div id="toast" role="status" hidden><span>Ficha enviada a la papelera</span><button id="undo">Deshacer</button></div>
@@ -292,11 +320,11 @@ function ensureFolders(){
   data.foldersV2=true;
   try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
 }
-const fresh=()=>({folders:defaultFolders(),foldersV2:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
+const fresh=()=>({parkings:[],folders:defaultFolders(),foldersV2:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
 
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-data=data||fresh();ensureFolders();
+data=data||fresh();ensureFolders();if(!Array.isArray(data.parkings))data.parkings=[];
 let filter={type:'all'},current=null,section='notas';
 
 let applyingRemote=false;
@@ -381,7 +409,9 @@ function renderTabs(){
   $('#secCosasCount').textContent=inCosas+' fichas · '+data.folders.length+' carpetas';
   $('#secNotas').classList.toggle('on',section==='notas');
   $('#secCosas').classList.toggle('on',section==='cosas');
-  $('#tabs').hidden=section==='cosas';
+  $('#secParking').classList.toggle('on',section==='parking');
+  $('#secParkingCount').textContent=(data.parkings||[]).length?data.parkings.length+' guardados':'Dónde está el coche';
+  $('#tabs').hidden=section!=='notas';
   const box=$('#tabs');box.innerHTML='';
   const add=(label,color,on,f)=>{
     const b=document.createElement('button');
@@ -393,8 +423,8 @@ function renderTabs(){
   add('Todo','#2438E0',filter.type==='all',{type:'all'});
   data.books.forEach(b=>add(b.name,bookColor(b.id),filter.type==='book'&&filter.id===b.id,{type:'book',id:b.id}));
   const curFolder=filter.type==='folder'?data.folders.find(f=>f.id===filter.id):null;
-  $('#area').style.background=filter.type==='book'?bookColor(filter.id):curFolder?(curFolder.color||'#9BD8B4'):section==='cosas'?'#9BD8B4':'#2438E0';
-  const where=curFolder?(curFolder.icon||'📁')+' '+curFolder.name:({pin:'★ Destacadas',trash:'Papelera',tag:'#'+filter.id}[filter.type]||'');
+  $('#area').style.background=filter.type==='book'?bookColor(filter.id):curFolder?(curFolder.color||'#9BD8B4'):section==='cosas'?'#9BD8B4':section==='parking'?'transparent':'#2438E0';
+  const where=section==='parking'?'🅿️ Parking':curFolder?(curFolder.icon||'📁')+' '+curFolder.name:({pin:'★ Destacadas',trash:'Papelera',tag:'#'+filter.id}[filter.type]||'');
   $('#where').textContent=where;$('#where').hidden=!where;
 }
 function renderNav(){
@@ -411,10 +441,13 @@ function renderNav(){
   $('#emptyTrash').hidden=!(filter.type==='trash'&&data.notes.some(n=>n.trash));
   $('#backFolders').hidden=filter.type!=='folder';
   const folderHome=section==='cosas'&&filter.type==='cosas';
+  const parkingHome=section==='parking';
   $('#folders').hidden=!folderHome;
-  $('#list').hidden=folderHome;
-  $('#newBtn').hidden=folderHome;
+  $('#parking').hidden=!parkingHome;
+  $('#list').hidden=folderHome||parkingHome;
+  $('#newBtn').hidden=folderHome||parkingHome;
   if(folderHome)renderFolders();
+  if(parkingHome)renderParking();
 }
 
 const thumbs=new Map(),player=new Audio();
@@ -572,6 +605,7 @@ $('#newBtn').onclick=()=>{
 };
 $('#search').oninput=renderList;
 $('#secNotas').onclick=()=>{section='notas';if(filter.type==='folder'||filter.type==='cosas')filter={type:'all'};current=null;render()};
+$('#secParking').onclick=()=>{section='parking';current=null;render()};
 $('#secCosas').onclick=()=>{section='cosas';filter={type:'cosas'};current=null;render()};
 $('#backFolders').onclick=()=>{section='cosas';filter={type:'cosas'};current=null;render()};
 $('#addFolderSide').onclick=addFolder;
@@ -630,7 +664,7 @@ $('#file').onchange=async e=>{
     }
     const keep=new Set(notes.flatMap(n=>n.files.map(m=>m.id)));
     dropFiles(old,keep);
-    data={books,notes,folders,foldersV2:!!d.foldersV2};ensureFolders();section='notas';filter={type:'all'};current=null;save();view('list');render();
+    data={books,notes,folders,foldersV2:!!d.foldersV2,parkings:Array.isArray(d.parkings)?d.parkings.map(x=>({id:String(x.id||uid()),ts:Number(x.ts)||Date.now(),lat:Number.isFinite(+x.lat)?+x.lat:null,lng:Number.isFinite(+x.lng)?+x.lng:null,address:String(x.address||''),photo:typeof x.photo==='string'&&x.photo.startsWith('data:image/')?x.photo:null})):[]};ensureFolders();section='notas';filter={type:'all'};current=null;save();view('list');render();
   }catch(err){alert('El archivo no es una copia de seguridad válida.')}
 };
 // ---- Fotos y audios ----
@@ -726,7 +760,89 @@ async function readInbox(){
   reading=false;
 }
 
-window.onstorage=e=>{if(e.key===KEY&&e.newValue){data=JSON.parse(e.newValue);ensureFolders();renderNav();renderList()}};
+window.onstorage=e=>{if(e.key===KEY&&e.newValue){data=JSON.parse(e.newValue);ensureFolders();if(!Array.isArray(data.parkings))data.parkings=[];renderNav();renderList()}};
+
+// ---- Parking: dónde está el coche ----
+let pendingPhotoId=null,parkBusy=false;
+const parkWhen=ts=>new Date(ts).toLocaleString('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+function parkNowText(){$('#parkNow').textContent='Hoy es '+parkWhen(Date.now())}
+setInterval(()=>{if(section==='parking')parkNowText()},30000);
+function parkMsg(html){$('#parkMsg').innerHTML=html?'<div class="park-msg">'+html+'</div>':''}
+function offerPhoto(id){
+  pendingPhotoId=id;
+  parkMsg('Aparcamiento guardado. ¿Quieres hacer una foto del coche o del sitio para reconocerlo?<div class="row"><button id="parkPhotoBtn">📷 Hacer foto</button><button id="parkSkipPhoto">Saltar la foto</button></div>');
+  $('#parkPhotoBtn').onclick=()=>$('#parkPhoto').click();
+  $('#parkSkipPhoto').onclick=()=>{pendingPhotoId=null;parkMsg('')};
+}
+function renderParking(){
+  parkNowText();
+  const box=$('#parkList');box.innerHTML='';
+  const items=[...(data.parkings||[])].sort((a,b)=>b.ts-a.ts);
+  if(!items.length){box.innerHTML='<p class="empty">Todavía no has guardado ningún aparcamiento. Cuando aparques, pulsa «Aparcar aquí».</p>';return}
+  items.forEach((x,i)=>{
+    const d=document.createElement('div');
+    d.className='park-card'+(i===0?' latest':'');
+    const where=x.address||(x.lat!=null?x.lat.toFixed(5)+', '+x.lng.toFixed(5):'Sin ubicación GPS');
+    d.innerHTML=`${i===0?'<h3>🚗 Tu coche está aquí</h3>':''}<p class="when">${esc(parkWhen(x.ts))}</p><p><b>${esc(where)}</b></p>${x.photo?`<img src="${x.photo}" alt="Foto del coche aparcado">`:''}<div class="row">${x.lat!=null?`<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}">🧭 Cómo llegar</a>`:''}<button data-act="photo">📷 ${x.photo?'Cambiar foto':'Añadir foto'}</button><button data-act="del">Borrar</button></div>`;
+    d.querySelector('[data-act=photo]').onclick=()=>{pendingPhotoId=x.id;$('#parkPhoto').click()};
+    d.querySelector('[data-act=del]').onclick=()=>{
+      if(!confirm('¿Borrar este aparcamiento guardado?'))return;
+      data.parkings=data.parkings.filter(y=>y.id!==x.id);save();renderNav();
+    };
+    box.append(d);
+  });
+}
+async function reverseAddress(lat,lng){
+  try{
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),6000);
+    const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat='+lat+'&lon='+lng,{signal:ctl.signal,headers:{'Accept-Language':'es'}});
+    clearTimeout(t);
+    if(!r.ok)return'';
+    const j=await r.json(),a=j.address||{};
+    const street=[a.road,a.house_number].filter(Boolean).join(' ');
+    const place=a.suburb||a.neighbourhood||a.city_district||'';
+    const city=a.city||a.town||a.village||a.municipality||'';
+    return [street,place,city].filter(Boolean).join(', ')||j.display_name||'';
+  }catch(e){return''}
+}
+function saveParking(x){data.parkings=data.parkings||[];data.parkings.push(x);save();renderNav();offerPhoto(x.id)}
+$('#parkBtn').onclick=()=>{
+  if(parkBusy)return;
+  if(!navigator.geolocation){
+    parkMsg('Este navegador no permite obtener la ubicación.<div class="row"><button id="parkNoGps">Guardar solo fecha y foto</button></div>');
+    $('#parkNoGps').onclick=()=>saveParking({id:uid(),ts:Date.now(),lat:null,lng:null,address:'',photo:null});
+    return;
+  }
+  parkBusy=true;const btn=$('#parkBtn');btn.disabled=true;btn.textContent='📍 Buscando tu ubicación…';parkMsg('');
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const lat=pos.coords.latitude,lng=pos.coords.longitude;
+    btn.textContent='📍 Buscando la dirección…';
+    const address=await reverseAddress(lat,lng);
+    parkBusy=false;btn.disabled=false;btn.textContent='🅿️ Aparcar aquí';
+    saveParking({id:uid(),ts:Date.now(),lat,lng,address,photo:null});
+  },err=>{
+    parkBusy=false;btn.disabled=false;btn.textContent='🅿️ Aparcar aquí';
+    const why=err.code===1?'Has denegado el permiso de ubicación. Si quieres guardarla, actívalo para esta aplicación en los ajustes del navegador.':'No se ha podido obtener tu ubicación GPS. Prueba al aire libre o con la ubicación del móvil activada.';
+    parkMsg(esc(why)+'<div class="row"><button id="parkRetry">Reintentar</button><button id="parkNoGps">Guardar solo fecha y foto</button></div>');
+    $('#parkRetry').onclick=()=>$('#parkBtn').click();
+    $('#parkNoGps').onclick=()=>saveParking({id:uid(),ts:Date.now(),lat:null,lng:null,address:'',photo:null});
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+};
+$('#parkPhoto').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';
+  const x=(data.parkings||[]).find(y=>y.id===pendingPhotoId);
+  if(!f||!x)return;
+  try{
+    const bmp=await createImageBitmap(f);
+    const scale=Math.min(1,1280/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');
+    c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    x.photo=c.toDataURL('image/jpeg',.82);
+    pendingPhotoId=null;save();renderNav();parkMsg('Foto guardada con el aparcamiento. ✅');
+  }catch(err){parkMsg('No se ha podido guardar la foto. El aparcamiento sigue guardado sin foto.')}
+};
+
 /* Botón verde/rojo de actualización */
 (async()=>{
  const btn=$('#update-btn');if(!btn)return;
@@ -754,7 +870,7 @@ if(location.search.includes('error=compartir')) alert('No se ha podido recibir l
 render();
 readInbox();
 window.SYNC_CFG={prefix:'misnotas_',file:'mis-notas.json',app:'Mis Notas',keys:[],
- syncedLabel:'tus notas, Mis cosas y sus carpetas, libretas, etiquetas y adjuntos (fotos y audios)',
+ syncedLabel:'tus notas, Mis cosas y sus carpetas, aparcamientos de Parking, libretas, etiquetas y adjuntos (fotos y audios)',
  secretLabel:'ninguna clave (esta aplicación no usa IA)',
  collect:async()=>{
    const blobs={};
@@ -771,7 +887,7 @@ window.SYNC_CFG={prefix:'misnotas_',file:'mis-notas.json',app:'Mis Notas',keys:[
      const old=data.notes;
      data=doc.data;
      if(!data.books||!data.books.length)data.books=[{id:'general',name:'General'}];
-     ensureFolders();
+     ensureFolders();if(!Array.isArray(data.parkings))data.parkings=[];
      for(const m of data.notes.flatMap(n=>n.files||[])){
        const url=doc.blobs&&doc.blobs[m.id];
        if(typeof url==='string'&&url.startsWith('data:')){
