@@ -1,4 +1,4 @@
-# Mis Notas
+# Mi libreta
 
 App web de notas al estilo Evernote: libretas, etiquetas, buscador, destacadas, papelera, tareas, fotos y notas de voz.
 Sin servidor: se publica tal cual con GitHub Pages.
@@ -14,7 +14,7 @@ Desliza una ficha hacia la derecha: va a la papelera y puedes **Deshacer**. Dent
 
 ## Fotos y notas de voz
 - En cada nota: **Foto**, **Audio** (elegir un archivo) y **Grabar**.
-- **Android (Chrome):** menú ⋮ → **Instalar aplicación**. Después, en WhatsApp, Telegram o la grabadora: **Compartir → Mis Notas**.
+- **Android (Chrome):** menú ⋮ → **Instalar aplicación**. Después, en WhatsApp, Telegram o la grabadora: **Compartir → Mi libreta**.
 - **iPhone:** no permite compartir directamente a una app web. Guarda el audio en **Archivos** y añádelo con el botón **Audio**.
 
 ## Importante
