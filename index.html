@@ -247,7 +247,7 @@ main{border-left:1px solid #C9D9EE;background:#F5F9FE}
      <video id="parkVideo" autoplay playsinline muted></video>
      <div class="park-cam-fallback" id="parkCamFallback">📷 Abriendo la cámara…<br>Enfoca el coche y pulsa el botón verde.</div>
      <p class="park-now" id="parkNow"></p>
-     <p class="park-hint">Enfoca el coche y pulsa: se guarda foto, ubicación, dirección y fecha a la vez.</p>
+     <p class="park-hint">Enfoca el coche y pulsa: se guarda foto, ubicación, dirección y fecha a la vez. Solo se guarda el último: al aparcar otra vez, el anterior se borra.</p>
      <button id="parkBtn">🅿️<br>Aparcar aquí</button>
     </div>
     <div id="parkMsg"></div>
@@ -322,16 +322,24 @@ const defaultFolders=()=>[
  {id:'papas',name:'Papás',icon:'👨‍👩‍👦',color:FOLDER_COLORS[4]},
  {id:'mis-ideas',name:'Mis ideas',icon:'💡',color:FOLDER_COLORS[5]},
  {id:'mis-frases',name:'Mis frases',icon:'💬',color:FOLDER_COLORS[0]},
- {id:'mis-claves',name:'Mis claves',icon:'🔑',color:FOLDER_COLORS[1]}];
+ {id:'mis-claves',name:'Mis claves',icon:'🔑',color:FOLDER_COLORS[1]},
+ {id:'mis-pedidos',name:'Mis pedidos',icon:'📦',color:FOLDER_COLORS[2]}];
 function ensureFolders(){
-  if(!Array.isArray(data.folders)){data.folders=defaultFolders();data.foldersV2=true;return}
-  if(data.foldersV2)return;
-  const have=new Set(data.folders.map(f=>String(f.name||'').trim().toLowerCase()));
-  defaultFolders().slice(5).forEach(f=>{if(!have.has(f.name.toLowerCase()))data.folders.push(f)});
-  data.foldersV2=true;
-  try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+  if(!Array.isArray(data.folders)){data.folders=defaultFolders();data.foldersV2=true;data.foldersV3=true;return}
+  let changed=false;
+  if(!data.foldersV2){
+    const have=new Set(data.folders.map(f=>String(f.name||'').trim().toLowerCase()));
+    defaultFolders().slice(5,8).forEach(f=>{if(!have.has(f.name.toLowerCase()))data.folders.push(f)});
+    data.foldersV2=true;changed=true;
+  }
+  if(!data.foldersV3){
+    if(!data.folders.some(f=>f.id==='mis-pedidos'||String(f.name||'').trim().toLowerCase()==='mis pedidos'))
+      data.folders.push({id:'mis-pedidos',name:'Mis pedidos',icon:'📦',color:FOLDER_COLORS[2]});
+    data.foldersV3=true;changed=true;
+  }
+  if(changed)try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
 }
-const fresh=()=>({parkings:[],folders:defaultFolders(),foldersV2:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
+const fresh=()=>({parkings:[],folders:defaultFolders(),foldersV2:true,foldersV3:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
 
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -675,7 +683,7 @@ $('#file').onchange=async e=>{
     }
     const keep=new Set(notes.flatMap(n=>n.files.map(m=>m.id)));
     dropFiles(old,keep);
-    data={books,notes,folders,foldersV2:!!d.foldersV2,parkings:Array.isArray(d.parkings)?d.parkings.map(x=>({id:String(x.id||uid()),ts:Number(x.ts)||Date.now(),lat:Number.isFinite(+x.lat)?+x.lat:null,lng:Number.isFinite(+x.lng)?+x.lng:null,address:String(x.address||''),photo:typeof x.photo==='string'&&x.photo.startsWith('data:image/')?x.photo:null})):[]};ensureFolders();section='notas';filter={type:'all'};current=null;save();view('list');render();
+    data={books,notes,folders,foldersV2:!!d.foldersV2,foldersV3:!!d.foldersV3,parkings:Array.isArray(d.parkings)?d.parkings.map(x=>({id:String(x.id||uid()),ts:Number(x.ts)||Date.now(),lat:Number.isFinite(+x.lat)?+x.lat:null,lng:Number.isFinite(+x.lng)?+x.lng:null,address:String(x.address||''),photo:typeof x.photo==='string'&&x.photo.startsWith('data:image/')?x.photo:null})):[]};ensureFolders();section='notas';filter={type:'all'};current=null;save();view('list');render();
   }catch(err){alert('El archivo no es una copia de seguridad válida.')}
 };
 // ---- Fotos y audios ----
@@ -874,7 +882,7 @@ $('#parkBtn').onclick=async()=>{
     address=await reverseAddress(lat,lng);
   }catch(err){gpsError=err}
   const x={id:uid(),ts,lat,lng,address,photo};
-  data.parkings=data.parkings||[];data.parkings.push(x);save();renderNav();
+  data.parkings=[x];save();renderNav();
   parkBusy=false;btn.disabled=false;btn.innerHTML='🅿️<br>Aparcar aquí';
   const where=address||(lat!=null?lat.toFixed(5)+', '+lng.toFixed(5):'Sin ubicación GPS');
   let warn='';
