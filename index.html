@@ -434,7 +434,7 @@ function renderTabs(){
   $('#secNotas').classList.toggle('on',section==='notas');
   $('#secCosas').classList.toggle('on',section==='cosas');
   $('#secParking').classList.toggle('on',section==='parking');
-  $('#secParkingCount').textContent=(data.parkings||[]).length?data.parkings.length+' guardados':'Dónde está el coche';
+  $('#secParkingCount').textContent=(data.parkings||[]).length?'Tu coche está aquí':'Dónde está el coche';
   $('#tabs').hidden=section!=='notas';
   const box=$('#tabs');box.innerHTML='';
   const add=(label,color,on,f)=>{
@@ -837,6 +837,10 @@ function captureParkPhoto(){
 }
 function renderParking(){
   parkNowText();
+  if(Array.isArray(data.parkings)&&data.parkings.length>1){
+    data.parkings=[[...data.parkings].sort((a,b)=>b.ts-a.ts)[0]];
+    save();
+  }
   const box=$('#parkList');box.innerHTML='';
   const items=[...(data.parkings||[])].sort((a,b)=>b.ts-a.ts);
   if(!items.length){box.innerHTML='<p class="empty">Todavía no has guardado ningún aparcamiento. Enfoca el coche y pulsa el botón verde.</p>';return}

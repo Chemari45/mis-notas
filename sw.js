@@ -1,5 +1,5 @@
 importScripts('db.js');
-const CACHE='misnotas-v14';
+const CACHE='misnotas-v15';
 self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
