@@ -320,12 +320,12 @@ const defaultFolders=()=>[
  {id:'mis-ideas',name:'Mis ideas',icon:'💡',color:FOLDER_COLORS[5]},
  {id:'mis-pedidos',name:'Mis pedidos',icon:'📦',color:FOLDER_COLORS[2]},
  {id:'trabajo',name:'Trabajo',icon:'💼',color:FOLDER_COLORS[1]},
- {id:'mis-frases',name:'Mis frases',icon:'💬',color:FOLDER_COLORS[0]},
  {id:'papas',name:'Papás',icon:'👨‍👩‍👦',color:FOLDER_COLORS[4]},
+ {id:'mis-frases',name:'Mis frases',icon:'💬',color:FOLDER_COLORS[0]},
  {id:'medicos',name:'Médicos',icon:'🏥',color:FOLDER_COLORS[0]},
  {id:'mis-claves',name:'Mis claves',icon:'🔑',color:FOLDER_COLORS[1]}];
 function ensureFolders(){
-  if(!Array.isArray(data.folders)){data.folders=defaultFolders();data.foldersV2=true;data.foldersV3=true;data.foldersV4=true;data.foldersV5=true;data.foldersV6=true;data.foldersV7=true;return}
+  if(!Array.isArray(data.folders)){data.folders=defaultFolders();data.foldersV2=true;data.foldersV3=true;data.foldersV4=true;data.foldersV5=true;data.foldersV6=true;data.foldersV7=true;data.foldersV8=true;return}
   let changed=false;
   if(!data.foldersV2){
     const have=new Set(data.folders.map(f=>String(f.name||'').trim().toLowerCase()));
@@ -347,13 +347,13 @@ function ensureFolders(){
       data.folders.unshift({id:'docus',name:'Docus',icon:'📄',color:FOLDER_COLORS[3]});
     data.foldersV5=true;changed=true;
   }
-  if(!data.foldersV7){
+  if(!data.foldersV8){
     const doc=data.folders.find(f=>f.id==='documentacion');
     if(doc){
       (data.notes||[]).forEach(n=>{if(n.folder==='documentacion')n.folder='docus'});
       data.folders=data.folders.filter(f=>f.id!=='documentacion');
     }
-    const orden=['docus','colegio','mis-ideas','mis-pedidos','trabajo','mis-frases','papas'];
+    const orden=['docus','colegio','mis-ideas','mis-pedidos','trabajo','papas','mis-frases'];
     data.folders.sort((a,b)=>{
       const ia=orden.indexOf(a.id),ib=orden.indexOf(b.id);
       if(ia>=0&&ib>=0)return ia-ib;
@@ -361,11 +361,11 @@ function ensureFolders(){
       if(ib>=0)return 1;
       return 0;
     });
-    data.foldersV6=true;data.foldersV7=true;changed=true;
+    data.foldersV6=true;data.foldersV7=true;data.foldersV8=true;changed=true;
   }
   if(changed)try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
 }
-const fresh=()=>({parkings:[],folders:defaultFolders(),foldersV2:true,foldersV3:true,foldersV4:true,foldersV5:true,foldersV6:true,foldersV7:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
+const fresh=()=>({parkings:[],folders:defaultFolders(),foldersV2:true,foldersV3:true,foldersV4:true,foldersV5:true,foldersV6:true,foldersV7:true,foldersV8:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
 
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
