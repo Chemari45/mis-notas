@@ -317,19 +317,19 @@ const FOLDER_COLORS=['#9BD8B4','#FFC53D','#FF8A70','#C9B8FF','#8ECDF0','#F5B8D0'
 const defaultFolders=()=>[
  {id:'medicos',name:'Médicos',icon:'🏥',color:FOLDER_COLORS[0]},
  {id:'trabajo',name:'Trabajo',icon:'💼',color:FOLDER_COLORS[1]},
+ {id:'mis-pedidos',name:'Mis pedidos',icon:'📦',color:FOLDER_COLORS[2]},
  {id:'documentacion',name:'Documentación',icon:'🗂️',color:FOLDER_COLORS[2]},
  {id:'colegio',name:'Colegio',icon:'🎒',color:FOLDER_COLORS[3]},
  {id:'papas',name:'Papás',icon:'👨‍👩‍👦',color:FOLDER_COLORS[4]},
  {id:'mis-ideas',name:'Mis ideas',icon:'💡',color:FOLDER_COLORS[5]},
  {id:'mis-frases',name:'Mis frases',icon:'💬',color:FOLDER_COLORS[0]},
- {id:'mis-claves',name:'Mis claves',icon:'🔑',color:FOLDER_COLORS[1]},
- {id:'mis-pedidos',name:'Mis pedidos',icon:'📦',color:FOLDER_COLORS[2]}];
+ {id:'mis-claves',name:'Mis claves',icon:'🔑',color:FOLDER_COLORS[1]}];
 function ensureFolders(){
-  if(!Array.isArray(data.folders)){data.folders=defaultFolders();data.foldersV2=true;data.foldersV3=true;return}
+  if(!Array.isArray(data.folders)){data.folders=defaultFolders();data.foldersV2=true;data.foldersV3=true;data.foldersV4=true;return}
   let changed=false;
   if(!data.foldersV2){
     const have=new Set(data.folders.map(f=>String(f.name||'').trim().toLowerCase()));
-    defaultFolders().slice(5,8).forEach(f=>{if(!have.has(f.name.toLowerCase()))data.folders.push(f)});
+    defaultFolders().filter(f=>['mis-ideas','mis-frases','mis-claves'].includes(f.id)).forEach(f=>{if(!have.has(f.name.toLowerCase()))data.folders.push(f)});
     data.foldersV2=true;changed=true;
   }
   if(!data.foldersV3){
@@ -337,9 +337,14 @@ function ensureFolders(){
       data.folders.push({id:'mis-pedidos',name:'Mis pedidos',icon:'📦',color:FOLDER_COLORS[2]});
     data.foldersV3=true;changed=true;
   }
+  if(!data.foldersV4){
+    const i=data.folders.findIndex(f=>f.id==='mis-pedidos');
+    if(i>2){const [f]=data.folders.splice(i,1);data.folders.splice(2,0,f)}
+    data.foldersV4=true;changed=true;
+  }
   if(changed)try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
 }
-const fresh=()=>({parkings:[],folders:defaultFolders(),foldersV2:true,foldersV3:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
+const fresh=()=>({parkings:[],folders:defaultFolders(),foldersV2:true,foldersV3:true,foldersV4:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
 
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -683,7 +688,7 @@ $('#file').onchange=async e=>{
     }
     const keep=new Set(notes.flatMap(n=>n.files.map(m=>m.id)));
     dropFiles(old,keep);
-    data={books,notes,folders,foldersV2:!!d.foldersV2,foldersV3:!!d.foldersV3,parkings:Array.isArray(d.parkings)?d.parkings.map(x=>({id:String(x.id||uid()),ts:Number(x.ts)||Date.now(),lat:Number.isFinite(+x.lat)?+x.lat:null,lng:Number.isFinite(+x.lng)?+x.lng:null,address:String(x.address||''),photo:typeof x.photo==='string'&&x.photo.startsWith('data:image/')?x.photo:null})):[]};ensureFolders();section='notas';filter={type:'all'};current=null;save();view('list');render();
+    data={books,notes,folders,foldersV2:!!d.foldersV2,foldersV3:!!d.foldersV3,foldersV4:!!d.foldersV4,parkings:Array.isArray(d.parkings)?d.parkings.map(x=>({id:String(x.id||uid()),ts:Number(x.ts)||Date.now(),lat:Number.isFinite(+x.lat)?+x.lat:null,lng:Number.isFinite(+x.lng)?+x.lng:null,address:String(x.address||''),photo:typeof x.photo==='string'&&x.photo.startsWith('data:image/')?x.photo:null})):[]};ensureFolders();section='notas';filter={type:'all'};current=null;save();view('list');render();
   }catch(err){alert('El archivo no es una copia de seguridad válida.')}
 };
 // ---- Fotos y audios ----
