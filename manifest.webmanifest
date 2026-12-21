@@ -1,6 +1,6 @@
 {
-  "name": "Mis Notas",
-  "short_name": "Mis Notas",
+  "name": "Mi libreta",
+  "short_name": "Mi libreta",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

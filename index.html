@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mis Notas</title>
+<title>Mi libreta</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Figtree:wght@400;600&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -209,7 +209,7 @@ main{border-left:1px solid #C9D9EE;background:#F5F9FE}
 <button id="update-btn" class="update-btn ok" title="Comprobar actualizaciones">● Actualizado</button>
 <div id="app" data-view="list">
  <aside>
-  <h1>Mis Notas</h1>
+  <h1>Mi libreta</h1>
   <div id="views"></div>
   <h2>Mis cosas</h2><div id="sideFolders"></div>
   <button class="side-btn" id="addFolderSide">+ Nueva carpeta</button>
@@ -942,7 +942,7 @@ $('#parkPhoto').onchange=async e=>{
 if(location.search.includes('error=compartir')) alert('No se ha podido recibir lo compartido.');
 render();
 readInbox();
-window.SYNC_CFG={prefix:'misnotas_',file:'mis-notas.json',app:'Mis Notas',keys:[],
+window.SYNC_CFG={prefix:'misnotas_',file:'mis-notas.json',app:'Mi libreta',keys:[],
  syncedLabel:'tus notas, Mis cosas y sus carpetas, aparcamientos de Parking, libretas, etiquetas y adjuntos (fotos y audios)',
  secretLabel:'ninguna clave (esta aplicación no usa IA)',
  collect:async()=>{
