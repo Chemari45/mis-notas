@@ -315,6 +315,7 @@ function clean(html){
 
 const FOLDER_COLORS=['#9BD8B4','#FFC53D','#FF8A70','#C9B8FF','#8ECDF0','#F5B8D0'];
 const defaultFolders=()=>[
+ {id:'docus',name:'Docus',icon:'📄',color:FOLDER_COLORS[3]},
  {id:'medicos',name:'Médicos',icon:'🏥',color:FOLDER_COLORS[0]},
  {id:'trabajo',name:'Trabajo',icon:'💼',color:FOLDER_COLORS[1]},
  {id:'mis-pedidos',name:'Mis pedidos',icon:'📦',color:FOLDER_COLORS[2]},
@@ -325,7 +326,7 @@ const defaultFolders=()=>[
  {id:'mis-frases',name:'Mis frases',icon:'💬',color:FOLDER_COLORS[0]},
  {id:'mis-claves',name:'Mis claves',icon:'🔑',color:FOLDER_COLORS[1]}];
 function ensureFolders(){
-  if(!Array.isArray(data.folders)){data.folders=defaultFolders();data.foldersV2=true;data.foldersV3=true;data.foldersV4=true;return}
+  if(!Array.isArray(data.folders)){data.folders=defaultFolders();data.foldersV2=true;data.foldersV3=true;data.foldersV4=true;data.foldersV5=true;return}
   let changed=false;
   if(!data.foldersV2){
     const have=new Set(data.folders.map(f=>String(f.name||'').trim().toLowerCase()));
@@ -342,9 +343,14 @@ function ensureFolders(){
     if(i>2){const [f]=data.folders.splice(i,1);data.folders.splice(2,0,f)}
     data.foldersV4=true;changed=true;
   }
+  if(!data.foldersV5){
+    if(!data.folders.some(f=>f.id==='docus'||String(f.name||'').trim().toLowerCase()==='docus'))
+      data.folders.unshift({id:'docus',name:'Docus',icon:'📄',color:FOLDER_COLORS[3]});
+    data.foldersV5=true;changed=true;
+  }
   if(changed)try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
 }
-const fresh=()=>({parkings:[],folders:defaultFolders(),foldersV2:true,foldersV3:true,foldersV4:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
+const fresh=()=>({parkings:[],folders:defaultFolders(),foldersV2:true,foldersV3:true,foldersV4:true,foldersV5:true,books:[{id:'general',name:'General'}],notes:[{id:uid(),title:'Bienvenida',body:'<div>Escribe aquí. Organiza con libretas y etiquetas.</div><div>☐ Probar una tarea (tócala para marcarla)</div>',book:'general',tags:['ejemplo'],pin:false,trash:false,updated:Date.now()}]});
 
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
