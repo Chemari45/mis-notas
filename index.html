@@ -869,7 +869,7 @@ function renderParking(){
     const d=document.createElement('div');
     d.className='park-card'+(i===0?' latest':'');
     const where=x.address||(x.lat!=null?x.lat.toFixed(5)+', '+x.lng.toFixed(5):'Sin ubicación GPS');
-    d.innerHTML=`${i===0?'<h3>🚗 Tu coche está aquí</h3>':''}<p class="when">${esc(parkWhen(x.ts))}</p><p><b>${esc(where)}</b></p>${x.photo?`<img src="${x.photo}" alt="Foto del coche aparcado">`:''}<div class="row">${x.lat!=null?`<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}">🧭 Cómo llegar</a>`:''}<button data-act="photo">📷 ${x.photo?'Cambiar foto':'Añadir foto'}</button><button data-act="del">Borrar</button></div>`;
+    d.innerHTML=`${i===0?'<h3>🚗 Tu coche está aquí</h3>':''}<p class="when">${esc(parkWhen(x.ts))}</p><p>${x.lat!=null?`<a href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener"><b>📍 ${esc(where)}</b></a>`:`<b>${esc(where)}</b>`}</p>${x.photo?`<img src="${x.photo}" alt="Foto del coche aparcado">`:''}<div class="row">${x.lat!=null?`<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}">📍 Abrir en Google Maps</a>`:''}<button data-act="photo">📷 ${x.photo?'Cambiar foto':'Añadir foto'}</button><button data-act="del">Borrar</button></div>`;
     d.querySelector('[data-act=photo]').onclick=()=>{pendingPhotoId=x.id;$('#parkPhoto').click()};
     d.querySelector('[data-act=del]').onclick=()=>{
       if(!confirm('¿Borrar este aparcamiento guardado?'))return;
