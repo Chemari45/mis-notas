@@ -173,10 +173,10 @@ input[type=search]{border:0;border-radius:999px;min-height:50px;padding:8px 18px
 .card .play{background:var(--blue);border:0;box-shadow:none}
 #list .empty{border-radius:16px;box-shadow:0 8px 22px -12px #0B4A8A44}
 #newBtn{border:0;color:#fff;background:linear-gradient(150deg,#0B5ED7,#2E9BE6);box-shadow:0 14px 28px -10px #0B5ED7AA}
-#micBtn{position:absolute;right:20px;bottom:92px;width:58px;height:58px;border:0;border-radius:50%;background:#e03131;color:#fff;font-size:26px;box-shadow:0 14px 28px -10px #e03131aa;z-index:5}
+#micBtn{position:fixed;right:20px;bottom:92px;width:58px;height:58px;border:0;border-radius:50%;background:#e03131;color:#fff;font-size:26px;box-shadow:0 14px 28px -10px #e03131aa;z-index:5}
 #micBtn.escuchando{background:#111;animation:pulso 1s infinite}
 @keyframes pulso{50%{transform:scale(1.12)}}
-#micMsg{position:absolute;left:16px;right:90px;bottom:100px;background:#111;color:#fff;border-radius:14px;padding:12px 14px;font-size:15px;z-index:5}
+#micMsg{position:fixed;left:16px;right:90px;bottom:100px;background:#111;color:#fff;border-radius:14px;padding:12px 14px;font-size:15px;z-index:5}
 main{border-left:1px solid #C9D9EE;background:#F5F9FE}
 #editor{border-radius:18px;box-shadow:0 12px 30px -16px #0B4A8A55}
 #meta{border-bottom:1px solid #DCE9F7}
@@ -659,10 +659,37 @@ $('#newBtn').onclick=()=>{
 let recVoz=null,escuchandoVoz=false;
 function cap(t){t=t.trim().replace(/^[,.\s]+/,'');return t?t.charAt(0).toUpperCase()+t.slice(1):''}
 
+
+function anadirANota(n,texto){
+ const extra=cap(texto.replace(/\s*\bpunto\b\s*/gi,'\n'));
+ if(!extra)return;
+ n.body=(n.body||'')+'<p>'+esc(extra).replace(/\n+/g,'<br>')+'</p>';
+ n.updated=Date.now();save();renderNav();open(n.id);
+ const msg=$('#micMsg');msg.hidden=false;msg.textContent='✅ Añadido a «'+n.title+'»';
+ setTimeout(()=>msg.hidden=true,4000);
+ if(navigator.vibrate)navigator.vibrate(60);
+}
 function editarNotaDictada(texto){
  const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
- let m=texto.match(/(?:editar|edita|abrir|abre|añadir a|anadir a|añade a|anade a)\s+(?:la\s+)?(?:nota\s+)?(.+?)(?:\s+(?:añade|anade|añadir|anadir|agrega|agregar|texto|pon|mete)\s+|\s*[:,-]\s*)(.+)$/is);
- if(!m)return false;
+ let m=texto.match(/(?:editar|edita|abrir|abre|añadir a|anadir a|añade a|anade a)\s+(?:la\s+)?(?:nota|ficha)?\s*(.+?)(?:\s+(?:añade|anade|añadir|anadir|agrega|agregar|texto|pon|mete)\s+|\s*[:,-]\s*)(.+)$/is);
+ if(!m){
+  const m3=texto.match(/^(?:editar|edita|abrir|abre)\s+(?:la\s+)?(?:nota|ficha)?\s*(.+)$/is);
+  if(m3){
+   const resto=norm(m3[1]);
+   const candidatas=data.notes.filter(x=>!x.trash&&x.title).sort((a,b)=>b.title.length-a.title.length);
+   for(const n of candidatas){
+    const t=norm(n.title);
+    if(resto===t||resto.startsWith(t+' ')){
+     const extra=m3[1].slice(n.title.length).replace(/^[\s:,-]+/,'').replace(/^(añade|anade|agrega|texto|pon|mete)\s+/i,'');
+     if(extra.trim())anadirANota(n,extra);else open(n.id);
+     return true;
+    }
+   }
+   const msg=$('#micMsg');msg.hidden=false;msg.textContent='No encuentro esa nota. Di el título tal cual está escrito.';setTimeout(()=>msg.hidden=true,5000);
+   return true;
+  }
+  return false;
+ }
  const buscado=norm(m[1]);
  const n=data.notes.filter(x=>!x.trash).find(x=>norm(x.title||'')===buscado)||data.notes.filter(x=>!x.trash).find(x=>norm(x.title||'').includes(buscado));
  const msg=$('#micMsg');
@@ -677,6 +704,8 @@ function editarNotaDictada(texto){
 }
 function crearNotaDictada(texto){
  if(editarNotaDictada(texto))return;
+ const abierta=note();
+ if(abierta&&!/t[ií]tulo/i.test(texto)){anadirANota(abierta,texto.replace(/^(añade|anade|agrega|texto|pon|mete)\s+/i,''));return}
  let titulo='',cuerpo='';
  const m=texto.match(/t[ií]tulo\s*[:,-]?\s*(.+?)(?:\btexto\b|\bnota\b|\bcontenido\b)\s*[:,-]?\s*(.+)$/is);
  if(m){titulo=cap(m[1]);cuerpo=cap(m[2].replace(/\s*\bpunto\b\s*/gi,'\n'))}
