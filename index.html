@@ -658,11 +658,12 @@ $('#newBtn').onclick=()=>{
 document.body.append($('#micBtn'),$('#micMsg'));
 // Dictar una nota por voz: «título, compra. Texto, pan, agua, azúcar»
 let recVoz=null,escuchandoVoz=false;
+function conLineas(t){return cap(t.replace(/\s*\b(punto y aparte|punto|salto de línea|salto de linea|nueva línea|nueva linea|baja línea|baja linea)\b\s*/gi,'\n').replace(/\s*\.\s+/g,'\n').replace(/\s*\.$/,'').split('\n').map(x=>x.trim()).filter(Boolean).join('\n'))}
 function cap(t){t=t.trim().replace(/^[,.\s]+/,'');return t?t.charAt(0).toUpperCase()+t.slice(1):''}
 
 
 function anadirANota(n,texto){
- const extra=cap(texto.replace(/\s*\bpunto\b\s*/gi,'\n'));
+ const extra=conLineas(texto);
  if(!extra)return;
  n.body=(n.body||'')+'<p>'+esc(extra).replace(/\n+/g,'<br>')+'</p>';
  n.updated=Date.now();save();renderNav();open(n.id);
@@ -695,7 +696,7 @@ function editarNotaDictada(texto){
  const n=data.notes.filter(x=>!x.trash).find(x=>norm(x.title||'')===buscado)||data.notes.filter(x=>!x.trash).find(x=>norm(x.title||'').includes(buscado));
  const msg=$('#micMsg');
  if(!n){msg.hidden=false;msg.textContent='No encuentro ninguna nota llamada «'+m[1].trim()+'».';setTimeout(()=>msg.hidden=true,5000);return true}
- const extra=cap(m[2].replace(/\s*\bpunto\b\s*/gi,'\n'));
+ const extra=conLineas(m[2]);
  n.body=(n.body||'')+'<p>'+esc(extra).replace(/\n+/g,'<br>')+'</p>';
  n.updated=Date.now();save();renderNav();open(n.id);
  msg.hidden=false;msg.textContent='✅ Añadido a «'+n.title+'»';
@@ -794,7 +795,7 @@ function crearNotaDictada(texto){
  if(abierta&&!/t[ií]tulo/i.test(texto)){anadirANota(abierta,texto.replace(/^(añade|anade|agrega|texto|pon|mete)\s+/i,''));return}
  let titulo='',cuerpo='';
  const m=texto.match(/t[ií]tulo\s*[:,-]?\s*(.+?)(?:\btexto\b|\bnota\b|\bcontenido\b)\s*[:,-]?\s*(.+)$/is);
- if(m){titulo=cap(m[1]);cuerpo=cap(m[2].replace(/\s*\bpunto\b\s*/gi,'\n'))}
+ if(m){titulo=cap(m[1]);cuerpo=conLineas(m[2])}
  else{
   const m2=texto.match(/^(?:t[ií]tulo\s*[:,-]?\s*)?(.+?)[.\n]\s*(.+)$/s);
   if(m2){titulo=cap(m2[1]);cuerpo=cap(m2[2].replace(/\s*\bpunto\b\s*/gi,'\n'))}else titulo=cap(texto);
