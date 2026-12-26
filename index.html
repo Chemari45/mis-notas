@@ -661,13 +661,13 @@ function cap(t){t=t.trim().replace(/^[,.\s]+/,'');return t?t.charAt(0).toUpperCa
 function crearNotaDictada(texto){
  let titulo='',cuerpo='';
  const m=texto.match(/t[ií]tulo\s*[:,-]?\s*(.+?)(?:\btexto\b|\bnota\b|\bcontenido\b)\s*[:,-]?\s*(.+)$/is);
- if(m){titulo=cap(m[1]);cuerpo=cap(m[2])}
+ if(m){titulo=cap(m[1]);cuerpo=cap(m[2].replace(/\s*\bpunto\b\s*/gi,'\n'))}
  else{
   const m2=texto.match(/^(?:t[ií]tulo\s*[:,-]?\s*)?(.+?)[.\n]\s*(.+)$/s);
-  if(m2){titulo=cap(m2[1]);cuerpo=cap(m2[2])}else titulo=cap(texto);
+  if(m2){titulo=cap(m2[1]);cuerpo=cap(m2[2].replace(/\s*\bpunto\b\s*/gi,'\n'))}else titulo=cap(texto);
  }
  if(filter.type==='trash'||filter.type==='cosas')filter={type:'all'};
- const n={id:uid(),title:titulo,body:cuerpo?'<p>'+esc(cuerpo)+'</p>':'',book:filter.type==='book'?filter.id:'general',tags:filter.type==='tag'?[filter.id]:[],pin:filter.type==='pin',trash:false,updated:Date.now()};
+ const n={id:uid(),title:titulo,body:cuerpo?'<p>'+esc(cuerpo).replace(/\n+/g,'<br>')+'</p>':'',book:filter.type==='book'?filter.id:'general',tags:filter.type==='tag'?[filter.id]:[],pin:filter.type==='pin',trash:false,updated:Date.now()};
  if(filter.type==='folder')n.folder=filter.id;
  data.notes.push(n);$('#search').value='';save();renderNav();open(n.id);
  const msg=$('#micMsg');msg.hidden=false;msg.textContent='✅ Nota creada: «'+titulo+'»';
@@ -681,7 +681,7 @@ $('#micBtn').onclick=()=>{
  if(!SR){msg.hidden=false;msg.textContent='Este navegador no permite dictar por voz. Abre Mi libreta en Chrome.';return}
  recVoz=new SR();recVoz.lang='es-ES';recVoz.interimResults=true;recVoz.continuous=true;recVoz.maxAlternatives=1;
  let final='';
- recVoz.onstart=()=>{escuchandoVoz=true;$('#micBtn').classList.add('escuchando');msg.hidden=false;msg.textContent='🎤 Escuchando… di: «título, compra. Texto, pan, agua». Toca el micro para guardar.'};
+ recVoz.onstart=()=>{escuchandoVoz=true;$('#micBtn').classList.add('escuchando');msg.hidden=false;msg.textContent='🎤 Escuchando… di: «título, compra. Texto, aceite, punto, bolsas de basura, punto». Cada «punto» baja una línea. Toca el micro para guardar.'};
  recVoz.onresult=e=>{
   let inter='';
   for(let i=e.resultIndex;i<e.results.length;i++){
