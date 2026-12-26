@@ -703,7 +703,92 @@ function editarNotaDictada(texto){
  if(navigator.vibrate)navigator.vibrate(60);
  return true;
 }
+
+let ultimaBorrada=null;
+function avisoVoz(t){const msg=$('#micMsg');msg.hidden=false;msg.textContent=t;setTimeout(()=>msg.hidden=true,5000);if(navigator.vibrate)navigator.vibrate(60)}
+function buscarNota(nombre){
+ const norm=t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+ const b=norm(nombre);
+ return data.notes.filter(x=>!x.trash).find(x=>norm(x.title)===b)||data.notes.filter(x=>!x.trash).find(x=>norm(x.title).includes(b));
+}
+function comandoVoz(texto){
+ const t=texto.trim();const baja=t.toLowerCase();
+ let m;
+ if(/^(deshacer|deshaz|recupera|recuperar|restaura|restaurar)\b/.test(baja)&&ultimaBorrada){
+  ultimaBorrada.trash=false;ultimaBorrada.updated=Date.now();save();render();open(ultimaBorrada.id);
+  avisoVoz('✅ Recuperada «'+ultimaBorrada.title+'»');ultimaBorrada=null;return true;
+ }
+ if(!/última|ultima/.test(baja)&&(m=t.match(/^(?:borra|borrar|elimina|eliminar|quita|quitar)\s+(?:la\s+)?(?:nota|ficha)?\s*(.+)$/i))){
+  const nombre=m[1].replace(/\s+de\s+(mis notas|mis cosas)$/i,'');
+  const n=/^(esta|esta nota|esta ficha)$/i.test(nombre.trim())?note():buscarNota(nombre);
+  if(!n){avisoVoz('No encuentro esa nota para borrarla.');return true}
+  ultimaBorrada=n;n.trash=true;n.updated=Date.now();current=null;save();render();view('list');
+  avisoVoz('🗑️ «'+n.title+'» a la papelera. Di «deshacer» para recuperarla.');return true;
+ }
+ if(m=t.match(/^(?:quita|quitar|borra|borrar|elimina)\s+(?:la\s+)?(?:última|ultima)\s+(?:línea|linea)\s*(?:de\s+(?:la\s+)?(?:nota|ficha)?\s*(.+))?$/i)){
+  const n=m[1]?buscarNota(m[1]):note();
+  if(!n){avisoVoz('Abre primero una nota o di de cuál quito la última línea.');return true}
+  const div=document.createElement('div');div.innerHTML=n.body||'';
+  const lineas=(div.innerText||'').split('\n').filter(x=>x.trim());
+  lineas.pop();
+  n.body=lineas.length?'<p>'+lineas.map(esc).join('<br>')+'</p>':'';n.updated=Date.now();save();render();open(n.id);
+  avisoVoz('✅ Última línea quitada de «'+n.title+'»');return true;
+ }
+ if(m=t.match(/^(?:renombra|renombrar|cambia|cambiar)\s+(?:el\s+)?t[ií]tulo\s+(?:de\s+(?:la\s+)?(?:nota|ficha)?\s*(.+?)\s+)?(?:a|por)\s+(.+)$/i)){
+  const n=m[1]?buscarNota(m[1]):note();
+  if(!n){avisoVoz('No encuentro esa nota para renombrarla.');return true}
+  n.title=cap(m[2]);n.updated=Date.now();save();render();open(n.id);
+  avisoVoz('✅ Ahora se llama «'+n.title+'»');return true;
+ }
+ if(m=t.match(/^(?:mueve|mover|pasa|pasar|traslada)\s+(?:la\s+)?(?:nota|ficha)?\s*(.+?)\s+a\s+(?:la\s+carpeta\s+|carpeta\s+)?(.+)$/i)){
+  const n=buscarNota(m[1]);
+  if(!n){avisoVoz('No encuentro esa nota para moverla.');return true}
+  const destino=m[2].trim();
+  if(/mis notas|sin carpeta|general/i.test(destino)){delete n.folder}
+  else{
+   const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+   const f=data.folders.find(x=>norm(x.name)===norm(destino))||data.folders.find(x=>norm(x.name).includes(norm(destino)));
+   if(!f){avisoVoz('No encuentro la carpeta «'+destino+'».');return true}
+   n.folder=f.id;
+  }
+  n.updated=Date.now();save();render();open(n.id);
+  avisoVoz('✅ «'+n.title+'» movida a '+destino);return true;
+ }
+ if(m=t.match(/^(?:destaca|destacar|fija|fijar|marca|marcar)\s+(?:la\s+)?(?:nota|ficha)?\s*(.+)$/i)){
+  const n=/^esta/i.test(m[1])?note():buscarNota(m[1]);
+  if(!n){avisoVoz('No encuentro esa nota para destacarla.');return true}
+  n.pin=true;n.updated=Date.now();save();render();open(n.id);avisoVoz('★ «'+n.title+'» destacada');return true;
+ }
+ if(m=t.match(/^(?:buscar|busca)\s+(.+)$/i)){
+  section='notas';filter={type:'all'};current=null;$('#search').value=m[1].trim();render();view('list');
+  avisoVoz('🔎 Buscando «'+m[1].trim()+'»');return true;
+ }
+ if(m=t.match(/^(?:ir a|ve a|abre|abrir|entra en|entrar en)\s+(mis notas|mis cosas|papelera|destacadas)$/i)){
+  const d=m[1].toLowerCase();
+  if(d==='mis notas'){section='notas';filter={type:'all'}}
+  else if(d==='mis cosas'){section='cosas';filter={type:'cosas'}}
+  else if(d==='papelera'){section='notas';filter={type:'trash'}}
+  else{section='notas';filter={type:'pin'}}
+  current=null;render();view('list');avisoVoz('📂 '+m[1]);return true;
+ }
+ if(m=t.match(/^(?:ir a|ve a|abre|abrir|entra en|entrar en)\s+(?:la\s+carpeta\s+|carpeta\s+)?(.+)$/i)){
+  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const f=data.folders.find(x=>norm(x.name)===norm(m[1].trim()))||data.folders.find(x=>norm(x.name).includes(norm(m[1].trim())));
+  if(f){section='cosas';filter={type:'folder',id:f.id};current=null;render();view('list');avisoVoz('📂 Carpeta '+f.name);return true}
+ }
+ if(m=t.match(/^(?:lee|leer|l[eé]eme)\s+(?:la\s+)?(?:nota|ficha)?\s*(.+)$/i)){
+  const n=/^esta/i.test(m[1])?note():buscarNota(m[1]);
+  if(!n){avisoVoz('No encuentro esa nota para leerla.');return true}
+  open(n.id);
+  const div=document.createElement('div');div.innerHTML=n.body||'';
+  const u=new SpeechSynthesisUtterance(n.title+'. '+(div.innerText||''));
+  u.lang='es-ES';speechSynthesis.cancel();speechSynthesis.speak(u);
+  avisoVoz('🔊 Leyendo «'+n.title+'»');return true;
+ }
+ return false;
+}
 function crearNotaDictada(texto){
+ if(comandoVoz(texto))return;
  if(editarNotaDictada(texto))return;
  const abierta=note();
  if(abierta&&!/t[ií]tulo/i.test(texto)){anadirANota(abierta,texto.replace(/^(añade|anade|agrega|texto|pon|mete)\s+/i,''));return}
