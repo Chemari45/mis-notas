@@ -655,6 +655,7 @@ $('#newBtn').onclick=()=>{
   data.notes.push(n);$('#search').value='';save();renderNav();open(n.id);$('#title').focus();
 };
 
+document.body.append($('#micBtn'),$('#micMsg'));
 // Dictar una nota por voz: «título, compra. Texto, pan, agua, azúcar»
 let recVoz=null,escuchandoVoz=false;
 function cap(t){t=t.trim().replace(/^[,.\s]+/,'');return t?t.charAt(0).toUpperCase()+t.slice(1):''}
