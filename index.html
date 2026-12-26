@@ -658,7 +658,25 @@ $('#newBtn').onclick=()=>{
 // Dictar una nota por voz: «título, compra. Texto, pan, agua, azúcar»
 let recVoz=null,escuchandoVoz=false;
 function cap(t){t=t.trim().replace(/^[,.\s]+/,'');return t?t.charAt(0).toUpperCase()+t.slice(1):''}
+
+function editarNotaDictada(texto){
+ const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+ let m=texto.match(/(?:editar|edita|abrir|abre|añadir a|anadir a|añade a|anade a)\s+(?:la\s+)?(?:nota\s+)?(.+?)(?:\s+(?:añade|anade|añadir|anadir|agrega|agregar|texto|pon|mete)\s+|\s*[:,-]\s*)(.+)$/is);
+ if(!m)return false;
+ const buscado=norm(m[1]);
+ const n=data.notes.filter(x=>!x.trash).find(x=>norm(x.title||'')===buscado)||data.notes.filter(x=>!x.trash).find(x=>norm(x.title||'').includes(buscado));
+ const msg=$('#micMsg');
+ if(!n){msg.hidden=false;msg.textContent='No encuentro ninguna nota llamada «'+m[1].trim()+'».';setTimeout(()=>msg.hidden=true,5000);return true}
+ const extra=cap(m[2].replace(/\s*\bpunto\b\s*/gi,'\n'));
+ n.body=(n.body||'')+'<p>'+esc(extra).replace(/\n+/g,'<br>')+'</p>';
+ n.updated=Date.now();save();renderNav();open(n.id);
+ msg.hidden=false;msg.textContent='✅ Añadido a «'+n.title+'»';
+ setTimeout(()=>msg.hidden=true,4000);
+ if(navigator.vibrate)navigator.vibrate(60);
+ return true;
+}
 function crearNotaDictada(texto){
+ if(editarNotaDictada(texto))return;
  let titulo='',cuerpo='';
  const m=texto.match(/t[ií]tulo\s*[:,-]?\s*(.+?)(?:\btexto\b|\bnota\b|\bcontenido\b)\s*[:,-]?\s*(.+)$/is);
  if(m){titulo=cap(m[1]);cuerpo=cap(m[2].replace(/\s*\bpunto\b\s*/gi,'\n'))}
