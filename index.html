@@ -173,6 +173,10 @@ input[type=search]{border:0;border-radius:999px;min-height:50px;padding:8px 18px
 .card .play{background:var(--blue);border:0;box-shadow:none}
 #list .empty{border-radius:16px;box-shadow:0 8px 22px -12px #0B4A8A44}
 #newBtn{border:0;color:#fff;background:linear-gradient(150deg,#0B5ED7,#2E9BE6);box-shadow:0 14px 28px -10px #0B5ED7AA}
+#micBtn{position:absolute;right:20px;bottom:92px;width:58px;height:58px;border:0;border-radius:50%;background:#e03131;color:#fff;font-size:26px;box-shadow:0 14px 28px -10px #e03131aa;z-index:5}
+#micBtn.escuchando{background:#111;animation:pulso 1s infinite}
+@keyframes pulso{50%{transform:scale(1.12)}}
+#micMsg{position:absolute;left:16px;right:90px;bottom:100px;background:#111;color:#fff;border-radius:14px;padding:12px 14px;font-size:15px;z-index:5}
 main{border-left:1px solid #C9D9EE;background:#F5F9FE}
 #editor{border-radius:18px;box-shadow:0 12px 30px -16px #0B4A8A55}
 #meta{border-bottom:1px solid #DCE9F7}
@@ -258,6 +262,8 @@ main{border-left:1px solid #C9D9EE;background:#F5F9FE}
   </div>
   <div id="toast" role="status" hidden><span>Ficha enviada a la papelera</span><button id="undo">Deshacer</button></div>
   <button id="newBtn">+ Ficha</button>
+  <button id="micBtn" aria-label="Dictar una nota por voz">🎤</button>
+  <div id="micMsg" hidden></div>
  </section>
  <main>
   <div class="bar">
@@ -490,7 +496,7 @@ function renderNav(){
   $('#folders').hidden=!folderHome;
   $('#parking').hidden=!parkingHome;
   $('#list').hidden=folderHome||parkingHome;
-  $('#newBtn').hidden=folderHome||parkingHome;
+  $('#newBtn').hidden=folderHome||parkingHome;$('#micBtn').hidden=parkingHome;
   if(folderHome)renderFolders();
   if(parkingHome){renderParking();startParkCam()}else stopParkCam();
 }
@@ -647,6 +653,52 @@ $('#newBtn').onclick=()=>{
   const n={id:uid(),title:'',body:'',book:filter.type==='book'?filter.id:'general',tags:filter.type==='tag'?[filter.id]:[],pin:filter.type==='pin',trash:false,updated:Date.now()};
   if(filter.type==='folder')n.folder=filter.id;
   data.notes.push(n);$('#search').value='';save();renderNav();open(n.id);$('#title').focus();
+};
+
+// Dictar una nota por voz: «título, compra. Texto, pan, agua, azúcar»
+let recVoz=null,escuchandoVoz=false;
+function cap(t){t=t.trim().replace(/^[,.\s]+/,'');return t?t.charAt(0).toUpperCase()+t.slice(1):''}
+function crearNotaDictada(texto){
+ let titulo='',cuerpo='';
+ const m=texto.match(/t[ií]tulo\s*[:,-]?\s*(.+?)(?:\btexto\b|\bnota\b|\bcontenido\b)\s*[:,-]?\s*(.+)$/is);
+ if(m){titulo=cap(m[1]);cuerpo=cap(m[2])}
+ else{
+  const m2=texto.match(/^(?:t[ií]tulo\s*[:,-]?\s*)?(.+?)[.\n]\s*(.+)$/s);
+  if(m2){titulo=cap(m2[1]);cuerpo=cap(m2[2])}else titulo=cap(texto);
+ }
+ if(filter.type==='trash'||filter.type==='cosas')filter={type:'all'};
+ const n={id:uid(),title:titulo,body:cuerpo?'<p>'+esc(cuerpo)+'</p>':'',book:filter.type==='book'?filter.id:'general',tags:filter.type==='tag'?[filter.id]:[],pin:filter.type==='pin',trash:false,updated:Date.now()};
+ if(filter.type==='folder')n.folder=filter.id;
+ data.notes.push(n);$('#search').value='';save();renderNav();open(n.id);
+ const msg=$('#micMsg');msg.hidden=false;msg.textContent='✅ Nota creada: «'+titulo+'»';
+ setTimeout(()=>msg.hidden=true,4000);
+ if(navigator.vibrate)navigator.vibrate(60);
+}
+$('#micBtn').onclick=()=>{
+ const msg=$('#micMsg');
+ if(escuchandoVoz){recVoz&&recVoz.stop();return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){msg.hidden=false;msg.textContent='Este navegador no permite dictar por voz. Abre Mi libreta en Chrome.';return}
+ recVoz=new SR();recVoz.lang='es-ES';recVoz.interimResults=true;recVoz.continuous=true;recVoz.maxAlternatives=1;
+ let final='';
+ recVoz.onstart=()=>{escuchandoVoz=true;$('#micBtn').classList.add('escuchando');msg.hidden=false;msg.textContent='🎤 Escuchando… di: «título, compra. Texto, pan, agua». Toca el micro para guardar.'};
+ recVoz.onresult=e=>{
+  let inter='';
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const t=e.results[i][0].transcript;
+   if(e.results[i].isFinal)final+=t+' ';else inter+=t;
+  }
+  msg.textContent='🎤 '+(final+inter).trim();
+  if(/\b(guardar|termina|terminar|fin de la nota)\b/i.test(final)){final=final.replace(/\b(guardar|termina|terminar|fin de la nota)\b.*$/i,'');recVoz.stop()}
+ };
+ recVoz.onerror=e=>{msg.hidden=false;msg.textContent=e.error==='not-allowed'?'Sin permiso de micrófono: actívalo en los ajustes del navegador para esta página.':'No se ha podido escuchar ('+e.error+'). Inténtalo otra vez.'};
+ recVoz.onend=()=>{
+  escuchandoVoz=false;$('#micBtn').classList.remove('escuchando');
+  const texto=final.trim();
+  if(texto)crearNotaDictada(texto);
+  else if(msg.textContent.startsWith('🎤 Escuchando')){msg.textContent='No he escuchado nada. Toca el micro y dicta la nota.';setTimeout(()=>msg.hidden=true,4000)}
+ };
+ recVoz.start();
 };
 $('#search').oninput=renderList;
 $('#secNotas').onclick=()=>{section='notas';if(filter.type==='folder'||filter.type==='cosas')filter={type:'all'};current=null;render()};
